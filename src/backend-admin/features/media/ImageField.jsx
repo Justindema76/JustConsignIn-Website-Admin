@@ -13,6 +13,7 @@ export default function ImageField({ label, hint, value = '', onChange, builtIn 
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [size, setSize] = useState('');
   const fileRef = useRef(null);
   const shown = value || builtIn;
 
@@ -29,9 +30,10 @@ export default function ImageField({ label, hint, value = '', onChange, builtIn 
     <input ref={fileRef} hidden type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={onFile}/>
     <div className="image-field-label"><b>{label}</b>{hint ? <small>{hint}</small> : null}</div>
     <div className={`image-field-preview${wide ? ' wide' : ''}`}>
-      {shown ? <img src={shown} alt=""/> : <span>No picture</span>}
+      {shown ? <img src={shown} alt="" onLoad={event => setSize(`${event.currentTarget.naturalWidth} × ${event.currentTarget.naturalHeight} px`)}/> : <span>No picture</span>}
       {!value && shown ? <em>Built-in</em> : null}
     </div>
+    {shown && size ? <small className="image-field-size">Whole picture shown · {size}</small> : null}
     <div className="site-admin-actions image-field-actions">
       <button className="site-admin-btn small" type="button" onClick={() => setPicking(true)}><Library size={13}/> Choose from Media</button>
       <button className="site-admin-btn secondary small" type="button" onClick={() => fileRef.current?.click()} disabled={busy}><Upload size={13}/>{busy ? 'Uploading…' : 'Upload new'}</button>
