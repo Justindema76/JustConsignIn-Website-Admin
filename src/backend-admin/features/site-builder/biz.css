@@ -1,0 +1,111 @@
+/* Business homepage sections — matches the ChatGPT homepage design (website-preview.html). Scoped to .biz. */
+.biz{--biz-ink:#172a40;--biz-blue:#2f6bff;--biz-muted:#57677a;--biz-line:#dce4ec;--biz-paper:#f4f7fa;color:var(--biz-ink);font:16px/1.6 Inter,system-ui,-apple-system,sans-serif}
+.biz.biz *{box-sizing:border-box}
+.biz.biz a{color:inherit;text-decoration:none}
+.biz.biz .biz-wrap{max-width:1200px;margin:auto;padding:0 30px}
+.biz.biz h1{font-size:clamp(40px,5.2vw,72px)!important;line-height:1.06!important;letter-spacing:-3px!important;margin:18px 0 22px;font-weight:800;color:inherit}
+.biz.biz h2{font-size:clamp(28px,3.3vw,43px)!important;letter-spacing:-1.5px!important;line-height:1.15!important;margin:12px 0 18px;font-weight:800;color:inherit}
+.biz.biz h3{line-height:1.25!important;margin:12px 0 8px;font-size:21px!important;letter-spacing:normal!important;font-weight:750;color:inherit}
+.biz.biz p{margin:0 0 20px;color:var(--biz-muted)}
+.biz.biz .biz-eyebrow{font-size:12px;font-weight:750;letter-spacing:2px;text-transform:uppercase;color:#6998ff}
+.biz.biz .biz-btn{cursor:pointer;border:0;border-radius:7px;padding:13px 22px;font-weight:650;display:inline-block;background:var(--biz-blue);color:#fff}
+.biz.biz .biz-btn:hover{filter:brightness(1.08)}
+.biz.biz .biz-btn-ghost{background:transparent;border:1px solid #a8bbd0;color:inherit}
+.biz.biz .biz-btn-outline{background:transparent;border:1px solid #a8bbd0;color:var(--biz-ink)}
+.biz.biz .biz-btn-gold{background:#f3af51;color:#251c40}
+.biz.biz .biz-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.biz.biz .biz-link{color:var(--biz-blue);font-weight:700;font-size:14px}
+.biz.biz .biz-section{padding:78px 0;scroll-margin-top:85px}
+.biz.biz .biz-intro{max-width:690px;margin-bottom:32px}
+
+/* Hero */
+.biz.biz .biz-hero{background:linear-gradient(125deg,#14263c,#253e59);color:#fff;padding:95px 0 86px}
+.biz.biz .biz-hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:60px;align-items:center}
+.biz.biz .biz-hero .biz-eyebrow{color:#a9c4ff}
+.biz.biz .biz-hero p{color:#c9d7e6;font-size:19px;max-width:570px}
+.biz.biz .biz-hero .biz-btn-ghost{color:#fff}
+.biz.biz .biz-dashboard{background:#fff;border:1px solid #ffffff55;border-radius:14px;color:var(--biz-ink);padding:18px;box-shadow:0 25px 65px #07152266;transform:rotate(-2deg)}
+.biz.biz .biz-dash-top{display:flex;gap:5px;align-items:center;border-bottom:1px solid var(--biz-line);padding-bottom:12px;font-size:11px;color:#6b7d91}
+.biz.biz .biz-dash-top i{width:8px;height:8px;background:#b8c7d8;border-radius:50%}
+.biz.biz .biz-dash-top span{margin-left:10px}
+.biz.biz .biz-dash-body{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:16px}
+.biz.biz .biz-dash-card{background:var(--biz-paper);border-radius:8px;padding:16px;min-height:110px}
+.biz.biz .biz-dash-card b{display:block;font-size:20px}
+.biz.biz .biz-dash-card small{color:var(--biz-muted)}
+.biz.biz .biz-dash-card p{font-size:12px;margin:10px 0 0}
+.biz.biz .biz-bars{display:flex;align-items:end;gap:8px;height:60px;margin-top:10px}
+.biz.biz .biz-bars i{flex:1;background:linear-gradient(#6e99ff,#2f6bff);border-radius:3px 3px 0 0}
+
+/* Proof line */
+.biz.biz .biz-proof{border-bottom:1px solid var(--biz-line);padding:23px 0;background:#fff}
+.biz.biz .biz-proof .biz-wrap{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;font-size:14px;font-weight:650;color:var(--biz-muted)}
+
+/* Cards */
+.biz.biz .biz-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.biz.biz .biz-card{border:1px solid var(--biz-line);border-radius:11px;padding:26px;background:#fff;transition:.2s;scroll-margin-top:100px}
+.biz.biz .biz-card:hover{border-color:#80a4ff;transform:translateY(-3px)}
+.biz.biz .biz-num{color:var(--biz-blue);font-size:12px;font-weight:800;letter-spacing:1px}
+.biz.biz .biz-card p{font-size:15px}
+
+/* Shopify Studio band */
+.biz.biz .biz-studio{background:#251c40;color:#fff;overflow:hidden}
+.biz.biz .biz-studio .biz-wrap{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:45px}
+.biz.biz .biz-studio p{color:#ded4eb}
+.biz.biz .biz-studio .biz-eyebrow{color:#f5b660}
+.biz.biz .biz-era-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;transform:rotate(-3deg)}
+.biz.biz .biz-era{height:145px;border-radius:10px;padding:15px;display:flex;flex-direction:column;justify-content:space-between;font-size:27px;font-weight:900;overflow:hidden;transition:transform .2s}
+.biz.biz .biz-era:hover{transform:translateY(-4px)}
+.biz.biz .biz-era small{font-size:11px;letter-spacing:2px}
+.biz.biz .biz-era-1{background:repeating-linear-gradient(135deg,#f3d5a8 0 30px,#5eaaa5 30px 60px);color:#542b27}
+.biz.biz .biz-era-2{background:repeating-linear-gradient(45deg,#e3ae5b 0 25px,#b95e34 25px 50px);color:#452216}
+.biz.biz .biz-era-3{background:linear-gradient(135deg,#18113e,#8c2cc1,#e94aaa);color:#fff}
+.biz.biz .biz-era-4{background:linear-gradient(135deg,#edf0fa,#84b9ed,#ba92ed);color:#28345d}
+
+/* Projects */
+.biz.biz .biz-paper{background:var(--biz-paper)}
+.biz.biz .biz-projects{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.biz.biz .biz-project{background:#fff;border:1px solid var(--biz-line);border-radius:12px;overflow:hidden}
+.biz.biz .biz-visual{height:190px;display:grid;place-items:center;padding:25px;background:#dce8f7}
+.biz.biz .biz-visual img{width:100%;height:100%;object-fit:cover;border-radius:6px}
+.biz.biz .biz-mock{width:82%;max-width:340px;background:#fff;border:5px solid #26354a;border-radius:8px;box-shadow:0 12px 20px #0002;padding:12px;font-size:12px}
+.biz.biz .biz-mock strong{display:block;border-bottom:1px solid #ddd;padding-bottom:6px}
+.biz.biz .biz-stripe{height:30px;margin:9px 0;border-radius:3px;background:var(--accent,#9bb7ea)}
+.biz.biz .biz-tiles{display:flex;gap:6px}
+.biz.biz .biz-tiles i{height:30px;flex:1;background:#e5eaf1;border-radius:3px}
+.biz.biz .biz-project-1 .biz-visual{background:#e9e3d8;--accent:#aac3a0}
+.biz.biz .biz-project-2 .biz-visual{background:#e8e4db;--accent:#d89f35}
+.biz.biz .biz-project-3 .biz-visual{background:#dcebe6;--accent:#68ad93}
+.biz.biz .biz-project-4 .biz-visual{background:#dfe5ed;--accent:#3c78b9}
+.biz.biz .biz-project-info{padding:24px}
+.biz.biz .biz-tag{font-size:11px;font-weight:750;letter-spacing:1px;text-transform:uppercase;color:#617b9c}
+
+/* Process */
+.biz.biz .biz-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:25px}
+.biz.biz .biz-step{border-top:2px solid var(--biz-blue);padding-top:20px}
+.biz.biz .biz-step b{font-size:32px;display:block;color:#9db8ff}
+
+/* About */
+.biz.biz .biz-about .biz-wrap{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+.biz.biz .biz-about-panel{border-left:4px solid var(--biz-blue);padding:25px;background:#fff;border-radius:8px}
+
+/* Closing call to action */
+.biz.biz .biz-cta{text-align:center;background:#172a40;color:#fff}
+.biz.biz .biz-cta p{color:#c6d5e6}
+.biz.biz .biz-cta .biz-actions{justify-content:center}
+.biz.biz .biz-cta .biz-btn-ghost{color:#fff}
+
+@media(max-width:900px){
+  .biz.biz .biz-hero-grid,.biz.biz .biz-studio .biz-wrap,.biz.biz .biz-about .biz-wrap{grid-template-columns:1fr;gap:32px}
+  .biz.biz .biz-hero{padding:60px 0}
+  .biz.biz .biz-grid{grid-template-columns:repeat(2,1fr)}
+  .biz.biz .biz-dashboard{transform:none;max-width:550px}
+}
+@media(max-width:550px){
+  .biz.biz .biz-wrap{padding:0 20px}
+  .biz.biz .biz-section{padding:50px 0}
+  .biz.biz .biz-grid,.biz.biz .biz-projects{grid-template-columns:1fr}
+  .biz.biz .biz-steps{grid-template-columns:1fr 1fr}
+  .biz.biz h1{letter-spacing:-2px!important}
+  .biz.biz .biz-proof .biz-wrap{font-size:12px}
+  .biz.biz .biz-era{height:110px}
+}

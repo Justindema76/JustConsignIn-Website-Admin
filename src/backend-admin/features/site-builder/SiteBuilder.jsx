@@ -12,6 +12,7 @@ import {
   saveAdminSitePageDraft,
 } from '../../services/siteAdminService';
 import { siteBuilderConfig } from './siteBuilderConfig';
+import { bizBuilderComponents } from './bizBlocks';
 import { RENTRALLY_BLOCK_NAMES, rentrallyBuilderCategories, rentrallyBuilderComponents } from '../../sites/rentrally/builderBlocks';
 import { SUNWINGS_HN_BUILDER_PAGES, getInitialPageBuilderData, getWebsitePage, getWebsitePages, livePageUrl } from './websitePagesData';
 import { globalStylesForSite, globalStyleVars, normalizeGlobalStyles } from './globalStyles';
@@ -418,8 +419,15 @@ export default function SiteBuilder() {
       });
     }
 
+    // Business homepage sections (ChatGPT design, 2026-11-28).
+    if (siteKey === 'justindematteis') Object.assign(components, bizBuilderComponents);
+
     const categories = siteKey === 'justindematteis'
       ? {
+          businessHomepage: {
+            title: 'BUSINESS HOMEPAGE — Sections',
+            components: Object.keys(bizBuilderComponents),
+          },
           resumeHomepage: {
             title: 'RESUME HOMEPAGE — New Draft Blocks',
             components: resumeBlocks,

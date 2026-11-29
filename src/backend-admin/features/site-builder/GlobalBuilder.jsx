@@ -74,7 +74,7 @@ export default function GlobalBuilder() {
   // logo, brand and colours. Nothing changes on the website until Publish.
   const resetLinks = () => {
     const defaults = fallback?.content?.[0]?.props || {};
-    const keep = key => !/^(nav\d|link\d|column\d|button|tagline|socialText|socialTitle)/.test(key);
+    const keep = key => !/^(nav\d|link\d|column\d|button|tagline|socialText|socialTitle)/.test(key) && !(type === 'footer' && key === 'brand');
     const current = data?.content?.[0]?.props || {};
     const props = { ...Object.fromEntries(Object.entries(defaults).filter(([key]) => !keep(key))), ...Object.fromEntries(Object.entries(current).filter(([key]) => keep(key))) };
     setData({ ...data, content: [{ ...(data.content?.[0] || { type: fallback.content[0].type }), props }, ...(data.content || []).slice(1)] });
