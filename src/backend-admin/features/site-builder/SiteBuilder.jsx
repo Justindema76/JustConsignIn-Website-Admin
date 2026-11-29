@@ -71,7 +71,8 @@ function validatePublishData(page, data, siteKey) {
       'HeroBlock', 'HeadingBlock', 'TextBlock', 'ImageBlock', 'ImageTextBlock', 'CtaBlock', 'ProjectCardBlock', 'HiringContactBlock',
       'ShowcaseHeroBlock', 'ProofStripBlock', 'CaseStudyBlock', 'CardGridBlock', 'StorySplitBlock', 'ProcessRowsBlock', 'SkillsGridBlock', 'LargeCtaBlock',
       'WorkExperiencePreviewBlock',
-      'ResumeHeroBlock', 'ResumeSkillsBlock', 'ResumeWorkBlock', 'ResumeProjectsBlock', 'ResumeAiBlock', 'ResumeEducationBlock', 'ResumeAboutBlock', 'ResumeContactBlock'
+      'ResumeHeroBlock', 'ResumeSkillsBlock', 'ResumeWorkBlock', 'ResumeProjectsBlock', 'ResumeAiBlock', 'ResumeEducationBlock', 'ResumeAboutBlock', 'ResumeContactBlock',
+      ...Object.keys(bizBuilderComponents),
     ]);
     const unsupported = blocks.map(block => block?.type).filter(type => type && !allowed.has(type));
     if (!blocks.length) throw new Error('This page needs at least one shared block before publishing.');
