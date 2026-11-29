@@ -56,3 +56,16 @@
 .media-viewer-bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:13px}
 .media-viewer-close{position:absolute;top:10px;right:10px;width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.92);cursor:pointer}
 .media-uses{font-size:12px;line-height:1.4;color:#374151;background:#f3f6fa;border-radius:8px;padding:6px 8px;margin:4px 0}.media-uses b{color:#111}
+
+/* Shared picture field (features/media/ImageField.jsx) */
+.image-field{display:grid;gap:8px;padding:14px;border:1px solid #e3e7ee;border-radius:10px;background:#fbfcfe;margin:0 0 14px}
+.image-field-label{display:flex;flex-direction:column;gap:2px}
+.image-field-label small{color:#667085;font-weight:400}
+.image-field-preview{position:relative;width:180px;height:120px;border-radius:8px;overflow:hidden;border:1px solid #dde3ea;background:#eef1f5 repeating-linear-gradient(45deg,#eef1f5 0 10px,#e6eaf0 10px 20px);display:grid;place-items:center}
+.image-field-preview.wide{width:300px;height:150px}
+.image-field-preview img{width:100%;height:100%;object-fit:cover}
+.image-field-preview span{color:#667085;font-size:13px}
+.image-field-preview em{position:absolute;left:8px;top:8px;background:rgba(17,24,39,.78);color:#fff;font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
+.image-field-actions{flex-wrap:wrap}
+.image-field-url{font-size:12px!important;color:#475467}
+.image-field-error{color:#b42318}

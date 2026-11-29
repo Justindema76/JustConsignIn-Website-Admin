@@ -41,9 +41,11 @@ const hex6 = value => {
   return /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : '#000000';
 };
 
-export default function DemoColorsEditor({ value, onChange }) {
+// `era` (optional) locks the editor to one decade (used on that decade's page in Pages).
+export default function DemoColorsEditor({ value, onChange, era: lockedEra }) {
   const eras = Object.keys(PALETTES);
-  const [era, setEra] = useState(eras.includes('80s') ? '80s' : eras[0]);
+  const [pickedEra, setEra] = useState(eras.includes('80s') ? '80s' : eras[0]);
+  const era = lockedEra && PALETTES[lockedEra] ? lockedEra : pickedEra;
   const all = value && typeof value === 'object' ? value : {};
   const saved = all[era] || {};
   const base = PALETTES[era];
@@ -70,13 +72,13 @@ export default function DemoColorsEditor({ value, onChange }) {
 
   return <div className="pricing-ed">
     <p className="pricing-ed-intro">Pick a decade, change any colour, then click Save at the top. The <a href={`${SITE}/shopify-studio/store?theme=${era}`} target="_blank" rel="noreferrer">demo store</a> picks it up on the next visit. Writing that would be hard to read on its background is turned white or black automatically.</p>
-    <div className="pricing-ed-row">
+    {!lockedEra && <div className="pricing-ed-row">
       <label>Decade
         <select value={era} onChange={e => setEra(e.target.value)}>
           {eras.map(e => <option key={e} value={e}>{PALETTES[e].label}{all[e] ? ' (changed)' : ''}</option>)}
         </select>
       </label>
-    </div>
+    </div>}
     <div className="demo-swatches"><span>Page background</span>
       {SWATCHES.map(([name, colors]) => <button type="button" key={name} onClick={() => applySwatch(colors)} className={(saved.cr || base.cr) === colors.cr ? 'on' : ''}>
         <i style={{ background: colors.cr, borderColor: colors.cr2 }} />{name}

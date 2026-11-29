@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import ShowOnField from './ShowOnField';
 import JobPhotosField from './JobPhotosField';
 import SeoPanel from '../../features/seo/SeoPanel';
+import ImageField from '../../features/media/ImageField';
 import './sunwingsPages.css';
 import { CheckCircle2, ExternalLink, Library, Plus, Save, Trash2, Upload, X } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -436,7 +437,7 @@ export default function SunwingsPostEditor({ type }) {
           url={`sunwingstransport.ca/${config.publicPath}/${draft.slug || 'slug'}`}
           fallbackTitle={draft.title || `${config.singular} title`}
           fallbackDescription={draft.intro || ''}
-        />
+        ><ImageField label="Share picture" hint="Shown when the page is shared on Facebook and others." value={draft.ogImage || ''} wide={false} upload={uploadSunwingsImage} onChange={url => update('ogImage', url)}/></SeoPanel>
 
         {draft.id && <div className="site-admin-card site-admin-side-card danger-zone">
           <h2>Danger Zone</h2>

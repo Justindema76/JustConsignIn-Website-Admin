@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/AdminAuthContext';
 import { BLOG_STATUS, createEmptyPost, deleteAdminBlogPost, loadAdminBlogPosts, saveAdminBlogPost, slugify } from './blogStore';
 import { getAdminSiteKey, loadAdminMedia, uploadBlogImage } from '../../services/siteAdminService';
 import SeoPanel from '../seo/SeoPanel';
+import ImageField from '../media/ImageField';
 import ShowOnField from '../../sites/sunwings/ShowOnField';
 import STUDIO_PRICING from '../shopify-studio/pricingDefaults.json';
 
@@ -259,7 +260,7 @@ export default function BlogAdmin() {
           fallbackTitle={`${draft.title || 'Tip title'} | Shopify Studio`}
           fallbackDescription={draft.excerpt || ''}
           imagePlaceholder="Uses the featured image"
-        />}
+        ><ImageField label="Share picture" hint="Blank uses the featured image." value={extras.ogImage || ''} wide={false} onChange={url => setExtra('ogImage', url)}/></SeoPanel>}
         {isStudio && draft.id && <div className="site-admin-card site-admin-side-card"><h2>Promote it</h2><p>Create a social post draft from this article (title, summary, link and image filled in). You review it in Social Posts before anything is scheduled.</p><button className="site-admin-btn secondary small" type="button" onClick={socialDraft} disabled={busy}>Create social draft</button></div>}
         <div className="site-admin-card site-admin-side-card"><h2>Live URL</h2><p>{isStudio ? '/shopify-studio' : ''}{pathBase}/{draft.slug || 'article-slug'}</p>{draft.slug && <a className="site-admin-btn secondary small" href={`${liveBaseUrl}${pathBase}/${draft.slug}`} target="_blank" rel="noreferrer"><ExternalLink size={13}/> View Live</a>}</div>
         {draft.id && <div className="site-admin-card site-admin-side-card danger-zone"><h2>Danger Zone</h2><p>Delete this article permanently.</p><button className="site-admin-btn danger small" type="button" onClick={() => remove(draft)} disabled={busy}><Trash2 size={13}/> Delete Article</button></div>}
