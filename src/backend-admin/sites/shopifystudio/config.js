@@ -51,6 +51,7 @@ export default {
       label: 'Analytics',
       items: [
         { to: '/admin/studio-analytics', label: 'Analytics', icon: 'chart' },
+        { to: '/admin/jill-analytics', label: 'Jill and the Beanstalk', icon: 'chart' },
       ],
     },
     {
@@ -68,6 +69,7 @@ export default {
       { to: '/admin/blog', icon: 'book', title: 'Shopify Tips', copy: 'Write, schedule and publish how-to articles' },
       { to: '/admin/social-automation', icon: 'sparkles', title: 'Social Posts', copy: 'Create and schedule through Metricool' },
       { to: '/admin/studio-analytics', icon: 'chart', title: 'Analytics', copy: 'Visits, top tips and leads' },
+      { to: '/admin/jill-analytics', icon: 'chart', title: 'Jill and the Beanstalk', copy: 'Her sales and which new features people use' },
     ],
     sections: [
       {

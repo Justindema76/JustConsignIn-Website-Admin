@@ -51,6 +51,7 @@ import { getAdminSiteKey, setAdminSiteKey } from '../services/siteAdminService';
 import ContentCalendar from '../sites/shopifystudio/ContentCalendar';
 import StudioApiAdmin from '../sites/shopifystudio/StudioApiAdmin';
 import StudioAnalytics from '../sites/shopifystudio/StudioAnalytics';
+import JillAnalytics from '../sites/shopifystudio/JillAnalytics';
 
 const JUSTIN = ['justindematteis'];
 const JCI = ['justconsignin'];
@@ -120,6 +121,7 @@ export default function AdminApp() {
         <Route path="/admin/content-calendar" element={only(STUDIO, <ContentCalendar />)} />
         <Route path="/admin/studio-api" element={only(STUDIO, <StudioApiAdmin />)} />
         <Route path="/admin/studio-analytics" element={only(STUDIO, <StudioAnalytics />)} />
+        <Route path="/admin/jill-analytics" element={only(STUDIO, <JillAnalytics />)} />
         <Route path="/admin/social-image" element={only(JCI, <SocialImageStudio />)} />
         <Route path="/admin/social-automation" element={only(SOCIAL_SITES, <SocialAutomation />)} />
         <Route path="/admin/social-automation/:id" element={only(SOCIAL_SITES, <SocialAutomation />)} />

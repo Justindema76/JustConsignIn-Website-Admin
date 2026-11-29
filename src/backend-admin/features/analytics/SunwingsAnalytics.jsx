@@ -47,7 +47,7 @@ export function Kpi({ label, value, now, before, note, lead }) {
 }
 
 // Reused by the Shopify Studio Analytics page with its own bar series (leads instead of phone clicks).
-export function TrafficChart({ daily, barKey = 'phoneClicks', barLabel = 'phone clicks', lineColor = '#1f67b2', barColor = '#f97316' }) {
+export function TrafficChart({ daily, barKey = 'phoneClicks', barLabel = 'phone clicks', lineColor = '#1f67b2', barColor = '#f97316', lineLabel = 'visitors', barFormat = number, showPageViews = true }) {
   const [hover, setHover] = useState(null);
   if (!daily?.length) return <p className="an-empty">No visits in this period yet.</p>;
   const W = 1000, H = 240, top = 10, bottom = 26;
@@ -79,7 +79,7 @@ export function TrafficChart({ daily, barKey = 'phoneClicks', barLabel = 'phone 
     </svg>
     {point ? <div className="an-tip" style={{ left: `${((hover + 0.5) / daily.length) * 100}%` }}>
       <b>{shortDate(point.date)}</b>
-      {number(point.visitors)} visitors · {number(point.pageViews)} page views · {number(point[barKey])} {barLabel}
+      {number(point.visitors)} {lineLabel}{showPageViews ? <> · {number(point.pageViews)} page views</> : null} · {barFormat(point[barKey])} {barLabel}
     </div> : null}
   </div>;
 }
