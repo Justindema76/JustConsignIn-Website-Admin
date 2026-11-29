@@ -57,14 +57,22 @@ const STATIC_PAGES = [
   },
 ];
 
-export default function PagesAdmin() {
+// Reused by Shopify Studio (sites/shopifystudio/StudioPagesAdmin.jsx) with its own page list.
+export default function PagesAdmin({
+  eyebrow = 'Sunwings Website',
+  intro = 'Only static and index pages belong here. Services are managed in Service Posts and locations are managed in Location Posts.',
+  pages = STATIC_PAGES,
+  publicBase = PUBLIC_BASE,
+  countLabel = 'Static / Index Pages',
+} = {}) {
+  const STATIC_LIST = pages;
   const [query, setQuery] = useState('');
 
   const visiblePages = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return STATIC_PAGES;
+    if (!needle) return STATIC_LIST;
 
-    return STATIC_PAGES.filter(page =>
+    return STATIC_LIST.filter(page =>
       [page.title, page.path, page.source]
         .some(value => String(value || '').toLowerCase().includes(needle)),
     );
@@ -73,16 +81,16 @@ export default function PagesAdmin() {
   return <>
     <div className="site-admin-page-head">
       <div>
-        <p className="site-admin-eyebrow">Sunwings Website</p>
+        <p className="site-admin-eyebrow">{eyebrow}</p>
         <h1>Pages</h1>
-        <p>Only static and index pages belong here. Services are managed in Service Posts and locations are managed in Location Posts.</p>
+        <p>{intro}</p>
       </div>
     </div>
 
     <div className="sunwings-page-stats static-only">
       <div className="sunwings-page-stat-card">
-        <strong>{STATIC_PAGES.length}</strong>
-        <span>Static / Index Pages</span>
+        <strong>{STATIC_LIST.length}</strong>
+        <span>{countLabel}</span>
       </div>
     </div>
 
@@ -93,7 +101,7 @@ export default function PagesAdmin() {
           <input
             value={query}
             onChange={event => setQuery(event.target.value)}
-            placeholder="Search static pages…"
+            placeholder="Search pages…"
           />
         </div>
         <span>{visiblePages.length} shown</span>
@@ -121,7 +129,7 @@ export default function PagesAdmin() {
           <code>{page.path}</code>
 
           <div>
-            <strong>Static / Index</strong>
+            <strong>{page.kind || 'Static / Index'}</strong>
             <small>{page.source}</small>
           </div>
 
@@ -131,7 +139,7 @@ export default function PagesAdmin() {
             <Link className="site-admin-btn secondary small" to={page.edit}>Edit</Link>
             <a
               className="site-admin-btn secondary small"
-              href={`${PUBLIC_BASE}${page.path}`}
+              href={`${publicBase}${page.path}`}
               target="_blank"
               rel="noreferrer"
             >

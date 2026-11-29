@@ -1,5 +1,6 @@
 import { supabaseRest, supabaseUserRest, supabaseUserStorage, supabaseUrl } from '../_lib/supabase.js';
 import { requireSiteAccess, requireWebsiteOwner } from '../_lib/websiteAdmin.js';
+import { rebuildStudioSite } from '../_lib/studioRebuild.js';
 
 // Only these resources are open to site collaborators (not just the owner).
 // Everything else here (pages, block styles, header/footer, settings, etc.)
@@ -385,7 +386,9 @@ export default async function handler(req, res) {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data?.message || 'Unable to save global website section');
-      return res.status(200).json({ value: data?.[0]?.value || value, updatedAt: data?.[0]?.updated_at || new Date().toISOString() });
+      // Shopify Studio page titles, descriptions and share images are baked in when justindematteis.com builds.
+      const rebuild = key === 'shopify-studio' ? await rebuildStudioSite('Shopify Studio settings saved') : undefined;
+      return res.status(200).json({ value: data?.[0]?.value || value, updatedAt: data?.[0]?.updated_at || new Date().toISOString(), rebuild });
     }
 
     if (resource === 'work-posts') {

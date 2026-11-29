@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AdminAuthContext';
 import { BLOG_STATUS, createEmptyPost, deleteAdminBlogPost, loadAdminBlogPosts, saveAdminBlogPost, slugify } from './blogStore';
 import { getAdminSiteKey, loadAdminMedia, uploadBlogImage } from '../../services/siteAdminService';
+import SeoPanel from '../seo/SeoPanel';
 import ShowOnField from '../../sites/sunwings/ShowOnField';
 import STUDIO_PRICING from '../shopify-studio/pricingDefaults.json';
 
@@ -245,13 +246,20 @@ export default function BlogAdmin() {
         {isStudio && <label>Call-to-action button<input value={extras.ctaLabel || ''} onChange={e => setExtra('ctaLabel', e.target.value)} placeholder="Get a free store review"/></label>}
         {isStudio && <label>Button link<input value={extras.ctaUrl || ''} onChange={e => setExtra('ctaUrl', e.target.value)} placeholder="/shopify-studio#audit"/></label>}
         {isStudio && <label>Canonical URL<input value={extras.canonical || ''} onChange={e => setExtra('canonical', e.target.value)} placeholder="Automatic"/></label>}
-        {isStudio && <label>Social share image<input value={extras.ogImage || ''} onChange={e => setExtra('ogImage', e.target.value)} placeholder="Uses the featured image"/></label>}
-        <label className="wide">SEO title<input value={draft.seoTitle} onChange={event => update('seoTitle', event.target.value)} placeholder="Leave blank to use the article title"/></label>
-        <label className="wide">Meta description<textarea rows="3" value={draft.seoDescription} onChange={event => update('seoDescription', event.target.value)}/></label>
+        {!isStudio && <label className="wide">SEO title<input value={draft.seoTitle} onChange={event => update('seoTitle', event.target.value)} placeholder="Leave blank to use the article title"/></label>}
+        {!isStudio && <label className="wide">Meta description<textarea rows="3" value={draft.seoDescription} onChange={event => update('seoDescription', event.target.value)}/></label>}
         <label className="wide">Article body<textarea rows="20" value={draft.body} onChange={event => update('body', event.target.value)} placeholder={isSunwings ? 'Write the article here. Use ## for main section headings, ### for subheadings, and - for bullet points.' : isStudio ? 'Write the how-to here. Use ## for headings, 1. 2. 3. for steps (shown as numbered steps), - for bullet points.' : 'Write the article here. Separate paragraphs with a blank line.'}/>{isSunwings && <small>Sunwings turns ## headings into the article’s “On this page” table of contents automatically.</small>}</label>
       </form>
       <aside>
         <div className="site-admin-card site-admin-side-card"><h2>Publishing</h2>{isSunwings && draft.id ? <ShowOnField kind="blog" slug={draft.slug}/> : null}<label>Status<select value={draft.status} onChange={event => update('status', event.target.value)}><option value={BLOG_STATUS.DRAFT}>Draft</option><option value={BLOG_STATUS.PUBLISHED}>Published</option></select></label>{isStudio && <label>Publish date &amp; time<input type="datetime-local" value={toLocalInput(draft.publishedAt)} onChange={event => update('publishedAt', event.target.value ? new Date(event.target.value).toISOString() : '')}/><small>Set a future time and choose Published to schedule it. Blank = now.</small></label>}{draft.publishedAt && <p>{isScheduled(draft) ? 'Scheduled for' : 'Published'} {new Date(draft.publishedAt).toLocaleString()}</p>}{isStudio && draft.contentBlocks?.source === 'chatgpt' && <p><b>Drafted by ChatGPT</b> — review before publishing.</p>}</div>
+        {isStudio && <SeoPanel
+          value={{ title: draft.seoTitle, description: draft.seoDescription, image: extras.ogImage }}
+          onChange={(key, value) => key === 'image' ? setExtra('ogImage', value) : update(key === 'title' ? 'seoTitle' : 'seoDescription', value)}
+          url={`justindematteis.com/shopify-studio/tips/${draft.slug || 'slug'}`}
+          fallbackTitle={`${draft.title || 'Tip title'} | Shopify Studio`}
+          fallbackDescription={draft.excerpt || ''}
+          imagePlaceholder="Uses the featured image"
+        />}
         {isStudio && draft.id && <div className="site-admin-card site-admin-side-card"><h2>Promote it</h2><p>Create a social post draft from this article (title, summary, link and image filled in). You review it in Social Posts before anything is scheduled.</p><button className="site-admin-btn secondary small" type="button" onClick={socialDraft} disabled={busy}>Create social draft</button></div>}
         <div className="site-admin-card site-admin-side-card"><h2>Live URL</h2><p>{isStudio ? '/shopify-studio' : ''}{pathBase}/{draft.slug || 'article-slug'}</p>{draft.slug && <a className="site-admin-btn secondary small" href={`${liveBaseUrl}${pathBase}/${draft.slug}`} target="_blank" rel="noreferrer"><ExternalLink size={13}/> View Live</a>}</div>
         {draft.id && <div className="site-admin-card site-admin-side-card danger-zone"><h2>Danger Zone</h2><p>Delete this article permanently.</p><button className="site-admin-btn danger small" type="button" onClick={() => remove(draft)} disabled={busy}><Trash2 size={13}/> Delete Article</button></div>}

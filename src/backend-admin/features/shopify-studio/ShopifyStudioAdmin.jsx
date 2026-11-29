@@ -164,7 +164,14 @@ export default function ShopifyStudioAdmin() {
     if (!values.enabledEras.includes(values.defaultEra)) { setError('The default era has to be one of the eras that are turned on.'); return; }
     setBusy(true);
     try {
-      await saveAdminGlobalSection(accessToken, 'shopify-studio', values, STORE_SITE);
+      // Page banners, pictures and SEO are edited in Pages; keep whatever is saved there now.
+      const latest = (await loadAdminGlobalSection(accessToken, 'shopify-studio', STORE_SITE))?.value || {};
+      await saveAdminGlobalSection(accessToken, 'shopify-studio', {
+        ...values,
+        pages: latest.pages || values.pages,
+        seo: { ...(values.seo || {}), pages: latest.seo?.pages || values.seo?.pages || {} },
+        heroImages: latest.heroImages || values.heroImages,
+      }, STORE_SITE);
       setMessage('Saved. The website picks this up on the next page load.');
     } catch (err) {
       setError(err.message);
@@ -220,23 +227,7 @@ export default function ShopifyStudioAdmin() {
         </div>
 
         <div className="email-settings-divider" />
-        <div className="email-settings-section-head compact"><div><h2>Hero pictures</h2><p>The big picture at the top of each era. Desktop is the wide one; Phone is the 3x4 one shown under the text on phones. Upload a new one or paste a link. Leave blank to use the built-in picture.</p></div></div>
-        <div className="email-settings-fields">
-          {ERAS.map(([era, label]) => ['desktop', 'phone'].map(kind => {
-            const current = heroValue(era, kind) || builtIn(era, kind);
-            return <label key={`${era}-${kind}`}>{label} · {kind === 'desktop' ? 'Desktop' : 'Phone (3x4)'}
-              {current ? <img src={current} alt="" style={{ width: kind === 'desktop' ? 160 : 72, height: 96, objectFit: 'cover', borderRadius: 6, border: '1px solid #ddd', display: 'block', margin: '6px 0' }} /> : <small style={{ display: 'block', margin: '6px 0' }}>No picture</small>}
-              <input value={heroValue(era, kind)} placeholder="Built-in picture" onChange={e => setHero(era, kind, e.target.value)} />
-              <span style={{ display: 'flex', gap: 8, marginTop: 6 }}>
-                <span className="site-admin-btn secondary" style={{ position: 'relative', overflow: 'hidden' }}>
-                  <Upload size={14} /> {uploading === `${era}-${kind}` ? 'Uploading…' : 'Upload'}
-                  <input type="file" accept="image/*" style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }} onChange={e => { uploadHero(era, kind, e.target.files?.[0]); e.target.value = ''; }} />
-                </span>
-                {heroValue(era, kind) && <button type="button" className="site-admin-btn secondary" onClick={() => setHero(era, kind, '')}>Use built-in</button>}
-              </span>
-            </label>;
-          }))}
-        </div>
+        <div className="email-settings-section-head compact"><div><h2>Banner pictures</h2><p>Each decade’s banner pictures, heading and text are now in <a href="/admin/studio-pages">Pages</a> (open a decade page).</p></div></div>
 
         <div className="email-settings-divider" />
         <div className="email-settings-section-head compact"><div><h2>Demo store banners</h2><p>The clickable demo store (<a href={`${SITE}/shopify-studio/demo-store`} target="_blank" rel="noreferrer">open it</a>). Banner picture per era. Leave blank to keep the built-in look.</p></div></div>

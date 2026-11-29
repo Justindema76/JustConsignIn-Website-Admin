@@ -67,18 +67,7 @@ export default function BusinessSeoEditor({ values, set, eras, site }) {
     </div>
 
     <div className="email-settings-divider" />
-    <div className="email-settings-section-head compact"><div><h2>SEO</h2><p>Google title and description for each page. Design pages are written automatically from one template (each one describes its own style); fill a box only to override that page. Changes reach Google after the next deploy.</p></div></div>
-    <div className="email-settings-fields">
-      {seoPages.map(([path, label]) => <div key={path} className="wide" style={{ borderTop: '1px solid #eee', paddingTop: 10 }}>
-        <b style={{ fontSize: 13 }}>{label}</b> <a href={`${site}${path}`} target="_blank" rel="noreferrer" style={{ fontSize: 12 }}>{path}</a>
-        <label style={{ marginTop: 6 }}>Title <small>{(pages[path]?.title || '').length}/60</small>
-          <input value={pages[path]?.title || ''} placeholder="Automatic" onChange={e => setPage(path, 'title', e.target.value)} />
-        </label>
-        <label style={{ marginTop: 6 }}>Description <small>{(pages[path]?.description || '').length}/160</small>
-          <textarea rows={2} value={pages[path]?.description || ''} placeholder="Automatic" onChange={e => setPage(path, 'description', e.target.value)} />
-        </label>
-      </div>)}
-    </div>
+    <div className="email-settings-section-head compact"><div><h2>SEO</h2><p>Each page’s Google title, description and share picture are now in <a href="/admin/studio-pages">Pages</a> (open a page, SEO is on the right).</p></div></div>
 
     <div className="email-settings-divider" />
     <div className="email-settings-section-head compact"><div><h2>Footer</h2><p>The footer builds itself: services come from Pricing, designs from Eras, plus the portfolio and company pages. Add extra links here (only to pages that exist).</p></div></div>

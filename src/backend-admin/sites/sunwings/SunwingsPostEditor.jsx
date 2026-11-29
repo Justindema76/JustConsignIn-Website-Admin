@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ShowOnField from './ShowOnField';
 import JobPhotosField from './JobPhotosField';
+import SeoPanel from '../../features/seo/SeoPanel';
 import './sunwingsPages.css';
 import { CheckCircle2, ExternalLink, Library, Plus, Save, Trash2, Upload, X } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -429,17 +430,13 @@ export default function SunwingsPostEditor({ type }) {
           <button className="site-admin-btn work-post-side-save" type="button" onClick={save} disabled={busy}><Save size={14}/> {busy ? 'Saving…' : 'Save'}</button>
         </div>
 
-        <div className="site-admin-card site-admin-side-card">
-          <h2>SEO</h2>
-          <label>SEO title<input value={draft.seoTitle} onChange={event => update('seoTitle', event.target.value)}/></label>
-          <label>Meta description<textarea rows="5" value={draft.seoDescription} onChange={event => update('seoDescription', event.target.value)}/></label>
-          <label>Social image URL<input value={draft.ogImage} onChange={event => update('ogImage', event.target.value)}/></label>
-          <div className="work-post-seo-preview">
-            <small>sunwingstransport.ca/{config.publicPath}/{draft.slug || 'slug'}</small>
-            <strong>{draft.seoTitle || draft.title || `${config.singular} title`}</strong>
-            <p>{draft.seoDescription || draft.intro || 'Meta description preview.'}</p>
-          </div>
-        </div>
+        <SeoPanel
+          value={{ title: draft.seoTitle, description: draft.seoDescription, image: draft.ogImage }}
+          onChange={(key, value) => update({ title: 'seoTitle', description: 'seoDescription', image: 'ogImage' }[key], value)}
+          url={`sunwingstransport.ca/${config.publicPath}/${draft.slug || 'slug'}`}
+          fallbackTitle={draft.title || `${config.singular} title`}
+          fallbackDescription={draft.intro || ''}
+        />
 
         {draft.id && <div className="site-admin-card site-admin-side-card danger-zone">
           <h2>Danger Zone</h2>

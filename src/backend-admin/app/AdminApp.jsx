@@ -52,6 +52,8 @@ import ContentCalendar from '../sites/shopifystudio/ContentCalendar';
 import StudioApiAdmin from '../sites/shopifystudio/StudioApiAdmin';
 import StudioAnalytics from '../sites/shopifystudio/StudioAnalytics';
 import JillAnalytics from '../sites/shopifystudio/JillAnalytics';
+import StudioPagesAdmin from '../sites/shopifystudio/StudioPagesAdmin';
+import StudioPageEditor from '../sites/shopifystudio/StudioPageEditor';
 
 const JUSTIN = ['justindematteis'];
 const JCI = ['justconsignin'];
@@ -107,6 +109,8 @@ export default function AdminApp() {
         <Route path="/admin/business-outreach" element={only(JUSTIN, <BusinessOutreachAdmin />)} />
         <Route path="/admin/departments" element={only(JUSTIN_AND_STUDIO, <DepartmentsAdmin />)} />
         <Route path="/admin/shopify-studio" element={only(STUDIO, <ShopifyStudioAdmin />)} />
+        <Route path="/admin/studio-pages" element={only(STUDIO, <StudioPagesAdmin />)} />
+        <Route path="/admin/studio-pages/:pageId" element={only(STUDIO, <StudioPageEditor />)} />
 
         <Route path="/admin/blog" element={only(CONTENT_SITES, <BlogAdmin />)} />
         <Route path="/admin/blog/:id" element={only(CONTENT_SITES, <BlogAdmin />)} />
