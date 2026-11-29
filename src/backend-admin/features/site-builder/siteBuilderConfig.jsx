@@ -926,9 +926,13 @@ export const siteBuilderConfig = {
       fields: {
         eyebrow:{type:'text',label:'Section eyebrow'},heading:{type:'text',label:'Section heading'},headingLevel:{...headingLevelField,label:'Section heading level'},itemHeadingLevel:{...headingLevelField,label:'Card title level'},text:{type:'text',label:'Section description'},
         item1Eyebrow:{type:'text',label:'Card 1 eyebrow'},item1Title:{type:'text',label:'Card 1 title'},item1Text:{type:'text',label:'Card 1 text'},item1Icon:{type:'text',label:'Card 1 icon text'},item1Style:{type:'select',label:'Card 1 style',options:[{label:'White',value:'white'},{label:'Blue',value:'blue'},{label:'Dark',value:'dark'}]},
+        item1Url:{type:'text',label:'Card 1 link (optional — makes the card clickable)'},item1LinkText:{type:'text',label:'Card 1 link text'},
         item2Eyebrow:{type:'text',label:'Card 2 eyebrow'},item2Title:{type:'text',label:'Card 2 title'},item2Text:{type:'text',label:'Card 2 text'},item2Icon:{type:'text',label:'Card 2 icon text'},item2Style:{type:'select',label:'Card 2 style',options:[{label:'White',value:'white'},{label:'Blue',value:'blue'},{label:'Dark',value:'dark'}]},
+        item2Url:{type:'text',label:'Card 2 link (optional — makes the card clickable)'},item2LinkText:{type:'text',label:'Card 2 link text'},
         item3Eyebrow:{type:'text',label:'Card 3 eyebrow'},item3Title:{type:'text',label:'Card 3 title'},item3Text:{type:'text',label:'Card 3 text'},item3Icon:{type:'text',label:'Card 3 icon text'},item3Style:{type:'select',label:'Card 3 style',options:[{label:'White',value:'white'},{label:'Blue',value:'blue'},{label:'Dark',value:'dark'}]},
+        item3Url:{type:'text',label:'Card 3 link (optional — makes the card clickable)'},item3LinkText:{type:'text',label:'Card 3 link text'},
         item4Eyebrow:{type:'text',label:'Card 4 eyebrow'},item4Title:{type:'text',label:'Card 4 title'},item4Text:{type:'text',label:'Card 4 text'},item4Icon:{type:'text',label:'Card 4 icon text'},item4Style:{type:'select',label:'Card 4 style',options:[{label:'White',value:'white'},{label:'Blue',value:'blue'},{label:'Dark',value:'dark'}]},
+        item4Url:{type:'text',label:'Card 4 link (optional — makes the card clickable)'},item4LinkText:{type:'text',label:'Card 4 link text'},
         buttonText:{type:'text',label:'CTA button text'},buttonUrl:{type:'text',label:'CTA button link'},
       },
       defaultProps: {
@@ -1064,6 +1068,7 @@ export const siteBuilderConfig = {
     SkillsGridBlock: {
       label: 'Skills Grid',
       fields: {
+        anchorId:{type:'text',label:'Section anchor ID (e.g. services → /#services)'},
         eyebrow:{type:'text',label:'Eyebrow'},heading:{type:'text',label:'Heading'},
         headingLevel:{...headingLevelField,label:'Heading level'},
         itemHeadingLevel:{...headingLevelField,label:'Card title level'},

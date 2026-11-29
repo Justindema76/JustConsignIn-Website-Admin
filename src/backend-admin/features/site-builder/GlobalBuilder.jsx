@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Puck } from '@puckeditor/core';
 import '@puckeditor/core/puck.css';
-import { CheckCircle2, ExternalLink, LoaderCircle } from 'lucide-react';
+import { CheckCircle2, ExternalLink, LoaderCircle, RotateCcw } from 'lucide-react';
 import { Navigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AdminAuthContext';
 import { getAdminSiteKey, loadAdminGlobalSection, loadAdminSocial, saveAdminGlobalSection } from '../../services/siteAdminService';
@@ -28,6 +28,7 @@ export default function GlobalBuilder() {
   const [savedAt,setSavedAt] = useState('');
   const [message,setMessage] = useState('');
   const [error,setError] = useState('');
+  const [editorKey,setEditorKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -69,17 +70,33 @@ export default function GlobalBuilder() {
     }
   };
 
+  // Puts the built-in links and wording back (menu links, footer links, button, tagline) but keeps the
+  // logo, brand and colours. Nothing changes on the website until Publish.
+  const resetLinks = () => {
+    const defaults = fallback?.content?.[0]?.props || {};
+    const keep = key => !/^(nav\d|link\d|column\d|button|tagline|socialText|socialTitle)/.test(key);
+    const current = data?.content?.[0]?.props || {};
+    const props = { ...Object.fromEntries(Object.entries(defaults).filter(([key]) => !keep(key))), ...Object.fromEntries(Object.entries(current).filter(([key]) => keep(key))) };
+    setData({ ...data, content: [{ ...(data.content?.[0] || { type: fallback.content[0].type }), props }, ...(data.content || []).slice(1)] });
+    setEditorKey(value => value + 1);
+    setMessage('Default links and wording loaded in the editor. Publish to put them on the website.');
+  };
+
   if(!data) return <div className="jci-site-builder-loading"><LoaderCircle className="jci-spin" size={26}/><strong>Loading {sectionLabel.toLowerCase()} editor…</strong></div>;
 
   return <div className="jci-site-builder-page">
     <div className="jci-global-builder-head">
       <h1>{sectionLabel}<small>Reused on every page{savedAt && ` · published ${new Date(savedAt).toLocaleString()}`}</small></h1>
-      <a className="site-admin-btn secondary small" href={liveUrl} target="_blank" rel="noreferrer">View Website <ExternalLink size={13}/></a>
+      <div className="site-admin-actions">
+        {type !== 'project-request' && <button className="site-admin-btn secondary small" type="button" onClick={resetLinks}><RotateCcw size={13}/> Reset links to default</button>}
+        <a className="site-admin-btn secondary small" href={liveUrl} target="_blank" rel="noreferrer">View Website <ExternalLink size={13}/></a>
+      </div>
     </div>
     {message && <div className="jci-builder-message success"><CheckCircle2 size={17}/><span>{message}</span></div>}
     {error && <div className="jci-builder-message error"><span>{error}</span></div>}
     <div className={`jci-puck-editor jci-puck-editor-${type}`}>
       <Puck
+        key={editorKey}
         config={config}
         data={data}
         onPublish={publish}
