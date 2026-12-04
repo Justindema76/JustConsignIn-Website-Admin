@@ -5,7 +5,7 @@ const M = 'https://nowsajdmbpxvlvrhopjg.supabase.co/storage/v1/object/public/blo
 const S = 'https://www.justindematteis.com/shopify-studio/gallery/';
 const piece = (collection, title, image) => ({ collection, title, image });
 
-export const GALLERY_COLLECTIONS = ['Americana Pop', 'Pin-Up Pop', 'Glam Portraits', 'Neon Lips', 'Street Love'];
+export const GALLERY_COLLECTIONS = ['Americana Pop', 'Pop Portraits', 'Pin-Up Pop', 'Glam Portraits', 'Neon Lips', 'Street Love'];
 
 export const GALLERY_ART = [
   piece('Americana Pop', 'Jukebox Diner', `${M}1796343631922-justindematteis_1950s_pop_art_collage_black_and_white_glamorous_54221d02-059b-490b-9e92-1fde392f9f3d.webp`),
@@ -21,6 +21,21 @@ export const GALLERY_ART = [
   piece('Americana Pop', 'Pow Bam Wow', `${M}1796343634463-justindematteis_1950s_pop_art_collage_black_and_white_glamorous_be6692f5-d6e8-448d-b9f6-bb1c2f579e9b.png`),
   piece('Americana Pop', 'Pow! Bam!', `${M}1796343634283-IMG_2516.png`),
   piece('Americana Pop', 'Wow Cruiser', `${M}1796343632714-IMG_2518.png`),
+  piece('Pop Portraits', 'Wide Eyes', `${S}pop-portrait-07.webp`),
+  piece('Pop Portraits', 'Oh No!', `${S}pop-portrait-08.webp`),
+  piece('Pop Portraits', 'Surprise', `${S}pop-portrait-09.webp`),
+  piece('Pop Portraits', 'Turtleneck', `${S}pop-portrait-10.webp`),
+  piece('Pop Portraits', 'Big Smile', `${S}pop-portrait-11.webp`),
+  piece('Pop Portraits', 'Giggle', `${S}pop-portrait-12.webp`),
+  piece('Pop Portraits', 'Laugh Out Loud', `${S}pop-portrait-13.webp`),
+  piece('Pop Portraits', 'Neon Green', `${S}pop-portrait-14.webp`),
+  piece('Pop Portraits', 'Close Up', `${S}pop-portrait-15.webp`),
+  piece('Pop Portraits', 'Bangs', `${S}pop-portrait-16.webp`),
+  piece('Pop Portraits', 'Pink Braids', `${S}pop-portrait-17.webp`),
+  piece('Pop Portraits', 'Side Eye', `${S}pop-portrait-18.webp`),
+  piece('Pop Portraits', 'Attitude', `${S}pop-portrait-19.webp`),
+  piece('Pop Portraits', 'Daydream', `${S}pop-portrait-20.webp`),
+  piece('Pop Portraits', 'Quiet Moment', `${S}pop-portrait-21.webp`),
   piece('Pin-Up Pop', 'Happy Hour Wink', `${M}1796343633983-justindematteis_pop_art_illustration_of_a_blonde_woman_holding__0c318edd-0728-4fba-95e5-344bd005cab0.webp`),
   piece('Pin-Up Pop', 'Happy Hour', `${M}1796343632248-justindematteis_pop_art_illustration_of_a_blonde_woman_holding__3c3b9385-20e9-416c-ac73-bb05c57b63c8.webp`),
   piece('Glam Portraits', 'Pink Glow', `${M}1796343633194-IMG_2520.png`),
