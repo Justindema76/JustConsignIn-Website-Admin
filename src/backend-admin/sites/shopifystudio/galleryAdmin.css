@@ -20,3 +20,14 @@
 .gallery-admin-group-head h2 small { font-size: .85rem; font-weight: 500; opacity: .6; margin-left: 6px; }
 .gallery-admin-foot { margin: 8px 0 22px; }
 .gallery-admin-item select { width: 100%; }
+
+/* Art prints (Rent & Rally demo store) */
+.gallery-admin-prints.is-on { border-color: #16a34a; }
+.gallery-admin-prints h2 small { font-size: 13px; font-weight: 600; margin-left: 8px; color: #64748b; }
+.gallery-admin-prints.is-on h2 small { color: #16a34a; }
+.gallery-admin-sizes { width: 100%; max-width: 620px; border-collapse: collapse; margin: 6px 0 10px; }
+.gallery-admin-sizes th { text-align: left; font-size: 12px; font-weight: 700; padding: 4px 6px; }
+.gallery-admin-sizes td { padding: 4px 6px; }
+.gallery-admin-sizes input { width: 100%; }
+.gallery-admin-print { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; font-weight: 600; }
+.gallery-admin-print input { width: auto !important; }

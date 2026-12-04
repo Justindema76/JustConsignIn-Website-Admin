@@ -55,6 +55,7 @@ import JillAnalytics from '../sites/shopifystudio/JillAnalytics';
 import StudioPagesAdmin from '../sites/shopifystudio/StudioPagesAdmin';
 import StudioPageEditor from '../sites/shopifystudio/StudioPageEditor';
 import GalleryAdmin from '../sites/shopifystudio/GalleryAdmin';
+import ArtStoreAdmin from '../sites/shopifystudio/ArtStoreAdmin';
 
 const JUSTIN = ['justindematteis'];
 const JCI = ['justconsignin'];
@@ -119,6 +120,7 @@ export default function AdminApp() {
         <Route path="/admin/work-posts/:id" element={only(JUSTIN, <WorkPostsAdmin />)} />
         <Route path="/admin/ai-posts" element={only(JUSTIN, <AiPostsAdmin />)} />
         <Route path="/admin/gallery" element={only(STUDIO, <GalleryAdmin />)} />
+        <Route path="/admin/art-store" element={only(STUDIO, <ArtStoreAdmin />)} />
         <Route path="/admin/ai-posts/:id" element={only(JUSTIN, <AiPostsAdmin />)} />
         <Route path="/admin/videos" element={only(CONTENT_SITES, <VideosAdmin />)} />
         <Route path="/admin/videos/:id" element={only(CONTENT_SITES, <VideosAdmin />)} />
