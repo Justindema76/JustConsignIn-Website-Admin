@@ -18,7 +18,7 @@ export const GALLERY_ART = [
   piece('Americana Pop', 'Kiss Me', `${S}art-58.webp`),
   piece('Americana Pop', 'Four of a Kind', `${M}1796343542477-justindematteis_1950s_pop_art_collage_black_and_white_glamorous_e2889aee-7621-424e-bd3b-a5ea873cf7d1.webp`),
   piece('Americana Pop', 'Pop! Cruiser', `${M}1796343542003-justindematteis_maximalist_1950s_Americana_pop_art_mashup_black_1f947ba6-2a88-407a-abac-79794d44b00a.webp`),
-  piece('Americana Pop', 'Pow Bam Wow', `${M}1796343634463-justindematteis_1950s_pop_art_collage_black_and_white_glamorous_be6692f5-d6e8-448d-b9f6-bb1c2f579e9b.png`),
+  piece('Americana Pop', 'Pow Bam Wow', `${S}pow-bam-wow-v2.webp`),
   piece('Americana Pop', 'Pow! Bam!', `${S}pow-bam-v2.webp`),
   piece('Americana Pop', 'Wow Cruiser', `${S}wow-cruiser-v2.webp`),
   piece('Pop Portraits', 'Wide Eyes', `${S}pop-portrait-07.webp`),
