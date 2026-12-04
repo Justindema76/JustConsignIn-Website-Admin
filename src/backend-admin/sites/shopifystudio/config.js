@@ -45,6 +45,7 @@ export default {
       items: [
         { to: '/admin/studio-pages', label: 'Pages', icon: 'panels' },
         { to: '/admin/shopify-studio', label: 'Pricing, Designs & Business', icon: 'tags' },
+        { to: '/admin/gallery', label: 'Gallery', icon: 'image' },
       ],
     },
     {
@@ -80,6 +81,7 @@ export default {
         items: [
           { to: '/admin/studio-pages', icon: 'panels', title: 'Pages', copy: 'Each page’s banner, pictures and Google title and description.' },
           { to: '/admin/shopify-studio', icon: 'tags', title: 'Pricing, Designs & Business', copy: 'Eras, prices, business details, demo store and footer links.' },
+          { to: '/admin/gallery', icon: 'image', title: 'Gallery', copy: 'Your art on /shopify-studio/gallery: swap or add pictures, titles and order.' },
           { to: '/admin/content-calendar', icon: 'calendar', title: 'Content Calendar', copy: 'Every scheduled tip and post in one place.' },
           { to: '/admin/social', icon: 'link', title: 'Social Links', copy: 'The social icons in the Studio footer.' },
           { to: '/admin/studio-api', icon: 'plug', title: 'ChatGPT / API Access', copy: 'Let ChatGPT write drafts for you to approve.' },
