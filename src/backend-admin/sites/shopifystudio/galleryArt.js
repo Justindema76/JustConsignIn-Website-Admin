@@ -11,7 +11,7 @@ export const GALLERY_ART = [
   piece('Americana Pop', 'Jukebox Diner', `${M}1796343631922-justindematteis_1950s_pop_art_collage_black_and_white_glamorous_54221d02-059b-490b-9e92-1fde392f9f3d.webp`),
   piece('Americana Pop', 'Bam!', `${M}1796343631589-justindematteis_1950s_pop_art_collage_black_and_white_glamorous_9e3dcb1f-59fa-46de-8a0f-3f9b38525ef2.webp`),
   piece('Americana Pop', 'Pop! Boom!', `${M}1796343631133-justindematteis_maximalist_1950s_Americana_pop_art_mashup_black_00c23434-6364-4da9-91ac-bd35ca479a99.webp`),
-  piece('Americana Pop', 'Kiss Me Diner', `${S}art-57.webp`),
+  piece('Americana Pop', 'Kiss Me Diner', `${S}kiss-me-diner-v2.webp`),
   piece('Americana Pop', 'Boom Town', `${M}1796343543232-justindematteis_maximalist_1950s_Americana_pop_art_mashup_black_8b1e599d-430d-4ee3-b014-40176bc873bc.webp`),
   piece('Americana Pop', 'Diner Boom', `${M}1796343542963-justindematteis_maximalist_1950s_Americana_pop_art_mashup_black_3ca4134b-e3fb-418a-a5c5-a5dc1dd1ea78.webp`),
   piece('Americana Pop', 'Movie Night', `${M}1796343542738-justindematteis_maximalist_1950s_Americana_pop_art_mashup_black_14af0a65-d2df-4c0f-9280-6b77a1c9df42.webp`),
