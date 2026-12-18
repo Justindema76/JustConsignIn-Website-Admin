@@ -110,7 +110,8 @@ export async function checkDispatch({ force = false } = {}) {
   try { await client.connect(); }
   catch (error) {
     // Say plainly why, instead of the mail server's "Command failed".
-    if (error?.authenticationFailed) throw new Error('the dispatch@ password in Vercel is wrong');
+    // No working dispatch@ password: fall back to the forwarder (quotes@ copy), quietly.
+    if (error?.authenticationFailed) { console.warn('[sunwings] dispatch@ login refused; using the forwarder only'); return { configured: false }; }
     throw new Error(clean(error?.responseText || error?.serverResponseCode || error?.message, 200) || 'could not reach the mailbox');
   }
   const folders = await client.list();
