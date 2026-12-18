@@ -12,6 +12,15 @@ import './sunwingsDashboard.css';
 // Finished, declined and cancelled jobs never show here.
 const CLOSED = new Set(['complete', 'declined', 'cancelled']);
 
+// Since Dec 15, 2026 every new quote request is also emailed straight to Marius (dispatch@),
+// so it counts as sent to him even if nobody pressed "Send to Marius".
+const AUTO_DISPATCH_SINCE = Date.parse('2026-12-15T00:00:00-05:00');
+function sentAt(row) {
+  if (row.forwarded_at) return row.forwarded_at;
+  if (row.request_type !== 'contact' && row.email_notified_at && Date.parse(row.created_at) >= AUTO_DISPATCH_SINCE) return row.email_notified_at;
+  return null;
+}
+
 const STAGES = [
   { key: 'new', label: 'New', sub: 'Reply & price' },
   { key: 'quoted', label: 'Quote sent', sub: 'Waiting on customer' },
@@ -51,9 +60,9 @@ function buildTodo(rows, now, isOwner) {
       why: job.contact ? `Contact message ${ago(now - Date.parse(row.created_at))}.` : due.text,
       cta: canEmail ? 'Reply' : 'Open', to: canEmail ? calLink(true) : quoteLink,
     });
-    const sinceSent = ago(now - Date.parse(row.forwarded_at || row.created_at));
+    const sinceSent = ago(now - Date.parse(sentAt(row) || row.created_at));
     const lastWord = row.last_message_at ? Date.parse(row.last_message_at) : 0;
-    const quiet = now - Math.max(lastWord, Date.parse(row.partner_updated_at || 0) || 0, Date.parse(row.forwarded_at || row.created_at));
+    const quiet = now - Math.max(lastWord, Date.parse(row.partner_updated_at || 0) || 0, Date.parse(sentAt(row) || row.created_at));
     // A customer wrote back. Most urgent: someone is waiting.
     if (row.customer_reply_unseen) reasons.push({
       rank: 0, tag: ['green', 'Customer replied'],
@@ -61,7 +70,7 @@ function buildTodo(rows, now, isOwner) {
       cta: 'Read', to: quoteLink,
     });
     // Justin: new quotes he hasn't sent to Marius yet.
-    if (isOwner && !job.contact && ['new', 'reviewing', 'contacted'].includes(row.status) && !row.forwarded_at) reasons.push({
+    if (isOwner && !job.contact && ['new', 'reviewing', 'contacted'].includes(row.status) && !sentAt(row)) reasons.push({
       rank: 1, tag: ['red', 'Needs quoting'],
       why: `Came in ${ago(now - Date.parse(row.created_at))}. Not sent to Marius yet.`,
       cta: 'Open', to: quoteLink,
@@ -78,7 +87,7 @@ function buildTodo(rows, now, isOwner) {
       why: `Contact message sent to Marius ${sinceSent}. No contact with the customer logged yet.`,
       cta: 'Open', to: quoteLink,
     });
-    if (isOwner && !job.contact && ['forwarded', 'reviewing', 'needs_quote', 'marius_working'].includes(row.status) && row.partner_price == null) {
+    if (isOwner && !job.contact && (['forwarded', 'reviewing', 'needs_quote', 'marius_working'].includes(row.status) || (row.status === 'new' && sentAt(row))) && row.partner_price == null) {
       const days = Math.floor(quiet / 86400000);
       reasons.push(row.status === 'marius_working'
         ? { rank: days >= 1 ? 1 : 3, tag: days >= 1 ? ['red', `Marius quiet ${days}d`] : ['amber', 'Marius getting details'],
@@ -113,8 +122,9 @@ const stamp = value => (value ? new Date(value).toLocaleString('en-CA', { month:
 // One line per step so Justin sees where every request stands without opening it.
 function timeline(row) {
   const steps = [{ on: true, text: `Came in ${stamp(row.created_at)}` }];
-  steps.push(row.forwarded_at ? { on: true, text: `Sent to Marius ${stamp(row.forwarded_at)}` } : { on: false, warn: true, text: 'Not sent to Marius' });
-  if (row.forwarded_at) {
+  const sent = sentAt(row);
+  steps.push(sent ? { on: true, text: row.forwarded_at ? `Sent to Marius ${stamp(sent)}` : `Emailed to Marius (dispatch@) ${stamp(sent)}` } : { on: false, warn: true, text: 'Not sent to Marius' });
+  if (sent) {
     const mariusTouched = row.last_message_by === 'Marius' || row.partner_updated_at;
     steps.push(mariusTouched
       ? { on: true, text: `Marius ${row.last_message_by === 'Marius' ? 'contacted customer' : 'updated'} ${stamp(row.last_message_by === 'Marius' ? row.last_message_at : row.partner_updated_at)}` }
