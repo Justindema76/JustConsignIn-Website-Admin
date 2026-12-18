@@ -17,5 +17,10 @@
       "path": "/api/cron/studio-rebuild",
       "schedule": "5 * * * *"
     }
-  ]
+  ],
+  "functions": {
+    "api/admin/sunwings/quote-messages.js": {
+      "maxDuration": 120
+    }
+  }
 }

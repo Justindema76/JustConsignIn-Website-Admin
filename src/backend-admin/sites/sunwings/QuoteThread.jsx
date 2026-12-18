@@ -31,7 +31,7 @@ function Bubble({ item }) {
   const who = (item.author || 'System').toLowerCase();
   if (item.kind === 'system') return <div className="qt-system"><span>{item.body}</span><small>{when(item.created_at)}</small></div>;
   return <div className={`qt-msg ${side} k-${item.kind} a-${who}`}>
-    <div className="qt-meta"><b>{item.author}</b><span>{item.meta?.review ? LABEL.review : LABEL[item.kind]}</span><small>{when(item.created_at)}</small></div>
+    <div className="qt-meta"><b>{item.author}</b><span>{item.meta?.review ? LABEL.review : LABEL[item.kind]}{item.meta?.via === 'dispatch' ? ' · via dispatch@' : ''}</span><small>{when(item.created_at)}</small></div>
     {item.kind === 'quote' ? <div className="qt-quote">
       <div className="qt-quote-head"><FileText size={16}/><b>{money(item.amount)}</b><span>{item.meta?.pdf || 'Quote PDF'}</span></div>
       {(item.lines || []).map((line, i) => <div className="qt-quote-line" key={i}><span>{line.label}</span><span>{money(line.amount)}</span></div>)}

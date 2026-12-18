@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { CalendarDays, ChevronRight, Inbox, RefreshCw, Truck } from 'lucide-react';
 import { useAuth } from '../../auth/AdminAuthContext';
 import { getSiteIcon } from '../icons';
-import { loadSunwingsQuotes } from './sunwingsAdminService';
+import { checkQuoteReplies, loadSunwingsQuotes } from './sunwingsAdminService';
 import { commissionFor } from './commission';
 import { addDays, ago, fmtTime, followUpOf, iso, longDate, money, reviewAsked, toJob, validEmail } from './jobModel';
 import './sunwingsDashboard.css';
@@ -134,12 +134,20 @@ export default function SunwingsDashboard({ quick = [], sections = [] }) {
   const [error, setError] = useState('');
   const [showAll, setShowAll] = useState(false);
 
-  async function refresh() {
+  const [mail, setMail] = useState(null);
+  async function refresh(force = false) {
     if (!accessToken) return;
     setLoading(true); setError('');
     try { setRows(await loadSunwingsQuotes(accessToken)); }
     catch (err) { setError(err.message || 'Unable to load jobs.'); }
     finally { setLoading(false); }
+    // Then pull in new email (quotes@ replies and Marius's dispatch@), and reload if anything came in.
+    if (!isOwner) return;
+    try {
+      const result = await checkQuoteReplies(accessToken, force);
+      setMail({ ...result.dispatch, at: new Date() });
+      if ((result.dispatch?.saved || 0) + (result.inbox?.saved || 0) > 0) setRows(await loadSunwingsQuotes(accessToken));
+    } catch (err) { setMail({ error: err.message, at: new Date() }); }
   }
   useEffect(() => { refresh(); }, [accessToken]);
 
@@ -170,7 +178,7 @@ export default function SunwingsDashboard({ quick = [], sections = [] }) {
           ? `${todo.length} thing${todo.length === 1 ? '' : 's'} need${todo.length === 1 ? 's' : ''} you${urgent ? `, ${urgent} urgent` : ''}.`
           : 'You’re all caught up.'}</p>
       </div>
-      <button type="button" className="swd-icon-btn" onClick={refresh} disabled={loading} aria-label="Refresh"><RefreshCw size={16}/></button>
+      <button type="button" className="swd-icon-btn" onClick={() => refresh(true)} disabled={loading} aria-label="Refresh"><RefreshCw size={16}/></button>
     </div>
     {error ? <div className="site-admin-alert error">{error}</div> : null}
 
@@ -199,6 +207,13 @@ export default function SunwingsDashboard({ quick = [], sections = [] }) {
         <h2>Every open request</h2>
         <span>{loading ? '' : `${open.length} open · quotes and contact messages`}</span>
       </div>
+      <div className={`swd-dispatch${mail?.error ? ' bad' : ''}`}>
+        {!mail ? 'Checking dispatch@ email…'
+          : mail.error ? `dispatch@ email: couldn’t check (${mail.error})`
+          : mail.configured === false ? 'dispatch@ email isn’t connected yet. Add its password in Vercel to bring Marius’s emails in.'
+          : mail.skipped ? 'dispatch@ email: checked in the last 5 minutes.'
+          : `dispatch@ email checked ${mail.at.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' })}: ${mail.inbox} received, ${mail.sent} sent by Marius · ${mail.saved} new on jobs${mail.newJobs ? ` · ${mail.newJobs} new job${mail.newJobs === 1 ? '' : 's'} added` : ''}.`}
+      </div>
       {loading ? <p className="swd-empty">Loading…</p> : !open.length ? <p className="swd-empty">No open requests.</p>
         : open.map(row => <button type="button" key={row.id} className="swd-req" onClick={() => navigate(`/admin/sunwings/quotes?id=${encodeURIComponent(row.id)}`)}>
           <span className="swd-req-top">
@@ -206,6 +221,7 @@ export default function SunwingsDashboard({ quick = [], sections = [] }) {
             <span className="swd-req-type">{row.request_type === 'contact' ? 'Contact message' : row.service || 'Quote'}</span>
             <span className="swd-req-status">{STATUS_WORDS[row.status] || row.status}</span>
           </span>
+          {row.lead_source ? <span className="swd-req-src">Came from: {row.lead_source}</span> : null}
           <span className="swd-req-steps">{timeline(row).map(step => <span key={step.text} className={`swd-step${step.on ? ' on' : ''}${step.warn ? ' warn' : ''}${step.hot ? ' hot' : ''}`}>{step.text}</span>)}</span>
         </button>)}
     </section> : null}

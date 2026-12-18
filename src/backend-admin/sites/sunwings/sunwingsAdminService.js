@@ -220,6 +220,6 @@ export async function postQuoteMessage(accessToken, body) {
 }
 
 // Checks the Sunwings mailbox for new customer replies (Home uses this).
-export async function checkQuoteReplies(accessToken) {
-  return parseJsonResponse(await adminFetch('/api/admin/sunwings/quote-messages', { method: 'GET' }, accessToken), 'Unable to check for replies.');
+export async function checkQuoteReplies(accessToken, force = false) {
+  return parseJsonResponse(await adminFetch(`/api/admin/sunwings/quote-messages${force ? '?check=now' : ''}`, { method: 'GET' }, accessToken), 'Unable to check for replies.');
 }

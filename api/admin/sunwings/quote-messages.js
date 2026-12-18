@@ -1,6 +1,7 @@
 import { requireSiteAccess } from '../../_lib/websiteAdmin.js';
 import { supabaseUserRest } from '../../_lib/supabase.js';
 import { withPhotoUrls } from '../../_lib/sunwingsPhotos.js';
+import { checkDispatch } from '../../_lib/sunwingsDispatch.js';
 import { checkInbox, clean, emailCustomer, listMessages, loadQuote, money, quoteEmailBody, quotePdf, refOf, saveMessage, touchQuote } from '../../_lib/sunwingsMail.js';
 
 // The back-and-forth on one Sunwings job: emails to the customer, their replies, notes and quotes.
@@ -48,8 +49,14 @@ export default async function handler(req, res) {
       let inbox = null;
       try { inbox = await checkInbox({ force: req.query?.check === 'now' }); }
       catch (error) { console.error('[sunwings] inbox check failed', error); inbox = { error: isOwner ? error.message : 'Could not check for replies.' }; }
+      // Marius's dispatch@ mailbox (owner only, at most every 5 minutes unless forced).
+      let dispatch = null;
+      if (isOwner) {
+        try { dispatch = await checkDispatch({ force: req.query?.check === 'now' }); }
+        catch (error) { console.error('[sunwings] dispatch check failed', error); dispatch = { error: error.message }; }
+      }
       const id = clean(req.query?.id, 80);
-      if (!id) return res.status(200).json({ ok: true, inbox });
+      if (!id) return res.status(200).json({ ok: true, inbox, dispatch });
       if (!(await canSee(viewer, id))) return res.status(404).json({ error: 'That job is not available.' });
       if (isOwner) {
         const quote = await loadQuote(id);

@@ -85,3 +85,7 @@
 .swd-step.warn{background:#FEF3F2;color:#B42318;border-color:#FECDCA}
 .swd-step.hot{background:#ECFDF3;color:#067647;border-color:#ABEFC6;font-weight:700}
 @media (max-width:640px){.swd-req-status{margin-left:0}.swd-step{font-size:13.5px}}
+
+.swd-dispatch{margin:-4px 0 10px;padding:8px 12px;border-radius:10px;background:#F6F8FB;color:#3A4A63;font-size:13.5px}
+.swd-dispatch.bad{background:#FEF3F2;color:#B42318}
+.swd-req-src{font-size:13px;color:#5B6B82}
