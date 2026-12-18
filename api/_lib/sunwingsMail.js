@@ -231,7 +231,12 @@ export async function checkInbox({ force = false } = {}) {
       const messageId = clean(mail.messageId, 500);
       if (!messageId) continue;
       const quoteId = await matchQuote(mail, from);
-      if (!quoteId) { skipped.push(`${from}: ${clean(mail.subject, 80)}`); continue; }
+      if (!quoteId) {
+        // Forwarded from dispatch@: a customer wrote to Marius. Bring it in.
+        const { importDispatchEmail, sentToDispatch } = await import('./sunwingsDispatch.js');
+        if (sentToDispatch(mail)) { const done = await importDispatchEmail(mail, own); if (done) { saved += 1; continue; } }
+        skipped.push(`${from}: ${clean(mail.subject, 80)}`); continue;
+      }
       const row = await saveMessage(quoteId, {
         kind: 'email_in', author: 'Customer', subject: clean(mail.subject, 300), body: replyOnly(mail.text || ''),
         from_email: from, to_email: clean(mail.to?.value?.[0]?.address, 320), email_message_id: messageId,

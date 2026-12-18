@@ -210,7 +210,7 @@ export default function SunwingsDashboard({ quick = [], sections = [] }) {
       <div className={`swd-dispatch${mail?.error ? ' bad' : ''}`}>
         {!mail ? 'Checking dispatch@ email…'
           : mail.error ? `dispatch@ email: couldn’t check (${mail.error})`
-          : mail.configured === false ? 'dispatch@ email isn’t connected yet. Add its password in Vercel to bring Marius’s emails in.'
+          : mail.configured === false ? 'Emails customers send to dispatch@ are copied here and added to their jobs. Marius’s own replies from dispatch@ aren’t visible yet (needs the dispatch@ password).'
           : mail.skipped ? 'dispatch@ email: checked in the last 5 minutes.'
           : `dispatch@ email checked ${mail.at.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' })}: ${mail.inbox} received, ${mail.sent} sent by Marius · ${mail.saved} new on jobs${mail.newJobs ? ` · ${mail.newJobs} new job${mail.newJobs === 1 ? '' : 's'} added` : ''}.`}
       </div>

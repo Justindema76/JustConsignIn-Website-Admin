@@ -63,6 +63,37 @@ function openClient(host, pass) {
   return client;
 }
 
+// An email a customer sent to dispatch@ (read from dispatch@, or forwarded into quotes@).
+// Saves it on the customer's job, or makes a job if it looks like a lead. Returns 'saved', 'job' or ''.
+export async function importDispatchEmail(mail, own = new Set()) {
+  const messageId = clean(mail.messageId, 500);
+  const party = mail.from?.value?.[0];
+  const email = clean(party?.address, 320).toLowerCase();
+  if (!messageId || !email || own.has(email) || NOT_A_CUSTOMER.test(email) || OUR_DOMAINS.test(email) || IGNORE().has(email)) return '';
+  const subject = clean(mail.subject, 300);
+  const body = replyOnly(mail.text || '');
+  const date = (mail.date || new Date()).toISOString();
+  let quote = await quoteForEmail(email);
+  let made = false;
+  if (!quote) {
+    if (!(LEADISH.test(`${subject} ${body.slice(0, 400)}`) || platformOf(email, subject))) return '';
+    const id = await createQuote({ email, name: party?.name, subject, body, date, source: platformOf(email, subject) || 'Direct email', replied: false });
+    if (!id) return '';
+    quote = { id }; made = true;
+  }
+  const row = await saveMessage(quote.id, { kind: 'email_in', author: 'Customer', subject, body, from_email: email, to_email: USER(), email_message_id: messageId, created_at: date, meta: { via: 'dispatch', attachments: (mail.attachments || []).map(a => a.filename).filter(Boolean).slice(0, 10) } });
+  if (!row) return '';
+  await rest(`sunwings_quote_requests?site_key=eq.${SITE_KEY}&id=eq.${encodeURIComponent(quote.id)}&or=(last_message_at.is.null,last_message_at.lt.${encodeURIComponent(date)})`, { method: 'PATCH', body: JSON.stringify({ customer_replied_at: date, customer_reply_unseen: Date.now() - Date.parse(date) < 2 * 86400000, last_message_at: date, last_message_by: 'Customer', last_activity: 'Customer emailed dispatch@', last_activity_at: date }) });
+  return made ? 'job' : 'saved';
+}
+
+// True when the email was sent to dispatch@ (the forwarder keeps the original To/Cc).
+export function sentToDispatch(mail) {
+  const to = [...(mail.to?.value || []), ...(mail.cc?.value || [])].map(v => clean(v.address).toLowerCase());
+  const delivered = String(mail.headers?.get?.('delivered-to') || '').toLowerCase();
+  return to.includes(USER()) || delivered.includes(USER());
+}
+
 let lastCheck = 0;
 
 // Reads dispatch@ Inbox (customer emails) and Sent (what Marius sent). First run looks back 90 days, then 7.
