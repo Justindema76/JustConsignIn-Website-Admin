@@ -107,7 +107,12 @@ export async function checkDispatch({ force = false } = {}) {
   const since = new Date(Date.now() - (imported?.length ? 7 : 90) * 86400000);
 
   const client = openClient(process.env.SUNWINGS_IMAP_HOST || settings.smtp_host, process.env.SUNWINGS_DISPATCH_IMAP_PASSWORD);
-  await client.connect();
+  try { await client.connect(); }
+  catch (error) {
+    // Say plainly why, instead of the mail server's "Command failed".
+    if (error?.authenticationFailed) throw new Error('the dispatch@ password in Vercel is wrong');
+    throw new Error(clean(error?.responseText || error?.serverResponseCode || error?.message, 200) || 'could not reach the mailbox');
+  }
   const folders = await client.list();
   const sent = folders.find(f => f.specialUse === '\\Sent') || folders.find(f => /(^|\.|\/)sent( (items|messages|mail))?$/i.test(f.path));
   const stats = { inbox: 0, sent: 0, saved: 0, newJobs: 0, skipped: [] };
