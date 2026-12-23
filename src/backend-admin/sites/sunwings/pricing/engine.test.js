@@ -93,3 +93,18 @@ test('Default commission is the tiered rule, and an excluded service pays none',
   assert.equal(excluded.low.commissionRate, 0);
   assert.equal(excluded.commissionEligible, false);
 });
+
+test('Marius drives himself: his driver seat is not paid on top of his target, helpers still are', () => {
+  const job = { service: 'residential-moving', hours: { low: 2.5, high: 3.75 }, km: { low: 90, high: 100 }, vehicle: 'van', crew: [{ role: 'driver' }, { role: 'helper' }] };
+  const settings = { ...ready, van: { costPerKm: 0.6, fuelIncluded: true }, crew: { driverHourly: 30, helperHourly: 35, minimumPaidHours: 2 }, commission: { ...DEFAULT_PRICING_SETTINGS.commission } };
+  assert.equal(estimateJob(job, settings).low.price, 379.45);
+  const his = estimateJob({ ...job, ownerDrives: true }, settings);
+  assert.equal(his.low.breakdown.crew, 87.5); // helper only: 35 × 2.5
+  assert.equal(his.low.price, 296.12);
+  assert.equal(his.high.price, 525);
+  // a second, hired driver is still paid
+  const second = estimateJob({ ...job, crew: [{ role: 'driver' }, { role: 'driver' }], ownerDrives: true }, settings);
+  assert.equal(second.low.breakdown.crew, 75);
+  // and his seat doesn't need a driver rate to be filled in
+  assert.equal(estimateJob({ ...job, ownerDrives: true }, { ...settings, crew: { ...settings.crew, driverHourly: null } }).needsReview, false);
+});

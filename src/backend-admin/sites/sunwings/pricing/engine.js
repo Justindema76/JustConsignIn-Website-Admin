@@ -120,7 +120,7 @@ export function priceWithCommission(args, commission = {}) {
 // A whole job, low and high (brief: "use approved low and high cost and time assumptions").
 // job: { service, hours: {low, high}, km: {low, high}, vehicle: 'van'|'rental', rentalId, rentalMiles: {low,high},
 //        rentalFuel, crew: [{ role, hours?, hourly?, flat? }], extras: { tolls, parking, supplies, equipment },
-//        helpAtBothEnds, helperCrewReduction }
+//        helpAtBothEnds, helperCrewReduction, ownerDrives }
 export function estimateJob(job, settings = DEFAULT_PRICING_SETTINGS) {
   const eligible = !(settings.commission?.excludedServices || []).includes(job.service);
   const commission = eligible ? settings.commission : { mode: 'flat', rate: 0 };
@@ -157,7 +157,10 @@ export function estimateJob(job, settings = DEFAULT_PRICING_SETTINGS) {
     };
   };
 
-  const crew = job.crew || [];
+  // Marius driving himself: his target per hour already covers his own time (brief, section 04),
+  // so the first driver isn't also paid. Everyone else is.
+  const ownerSeat = job.ownerDrives === true ? (job.crew || []).findIndex(worker => worker.role !== 'helper') : -1;
+  const crew = (job.crew || []).map((worker, index) => (index === ownerSeat ? { ...worker, flat: 0 } : worker));
   const low = scenario('low', crew);
   const high = scenario('high', crew);
   // Help & Save: only when capable help is confirmed at BOTH ends and the crew can be reduced.

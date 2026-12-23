@@ -23,6 +23,7 @@ const blankJob = {
   crew: [{ role: 'driver' }],
   extras: { tolls: '', parking: '', supplies: '', equipment: '' },
   helpAtBothEnds: false,
+  ownerDrives: true,
   helperCrewReduction: 1,
 };
 
@@ -168,6 +169,9 @@ export default function PricingAdmin() {
     !job.crew.length && 'who goes',
   ].filter(Boolean);
 
+  // The driver seat Marius takes when he drives himself (same rule as the price engine).
+  const ownerSeat = job.ownerDrives ? job.crew.findIndex(worker => worker.role !== 'helper') : -1;
+
   const checked = useMemo(() => {
     const price = toNumber(check.price);
     const hours = toNumber(check.hours);
@@ -243,13 +247,14 @@ export default function PricingAdmin() {
             </div>
           </>}
         <div className="pricing-crew">
-          <span>Who goes (paid crew)</span>
+          <span>Who goes</span>
+          <label className="pricing-check"><input type="checkbox" checked={job.ownerDrives} onChange={event => setJob({ ...job, ownerDrives: event.target.checked })}/> <span>Marius drives himself (no driver pay, his target already covers his time)</span></label>
           {job.crew.map((worker, index) => <div className="pricing-crew-row" key={index}>
             <select value={worker.role} onChange={event => setJob({ ...job, crew: job.crew.map((item, i) => (i === index ? { ...item, role: event.target.value } : item)) })}>
               <option value="driver">Driver</option>
               <option value="helper">Helper</option>
             </select>
-            <input type="number" step="any" placeholder="Paid a flat amount? (optional)" value={worker.flat ?? ''} onChange={event => setJob({ ...job, crew: job.crew.map((item, i) => (i === index ? { ...item, flat: event.target.value === '' ? undefined : Number(event.target.value) } : item)) })}/>
+            <input type="number" step="any" disabled={index === ownerSeat} placeholder={index === ownerSeat ? 'Marius, not paid extra' : 'Paid a flat amount? (optional)'} value={index === ownerSeat ? '' : (worker.flat ?? '')} onChange={event => setJob({ ...job, crew: job.crew.map((item, i) => (i === index ? { ...item, flat: event.target.value === '' ? undefined : Number(event.target.value) } : item)) })}/>
             <button type="button" className="site-admin-icon-btn" aria-label="Remove" onClick={() => setJob({ ...job, crew: job.crew.filter((_, i) => i !== index) })}><Trash2 size={15}/></button>
           </div>)}
           <button type="button" className="site-admin-btn secondary" onClick={() => setJob({ ...job, crew: [...job.crew, { role: 'helper' }] })}><Plus size={15}/> Add crew</button>
