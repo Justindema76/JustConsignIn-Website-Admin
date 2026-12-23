@@ -253,6 +253,18 @@ export default function QuoteRequestsAdmin() {
     }
   }, [selected?.id]);
 
+  // Sending a quote (or a reply) from the conversation changes the job on the server. Copy those
+  // changes into the form too, so "Save changes" can't put the old status and price back.
+  function threadUpdated(updated) {
+    const before = selected;
+    setRequests(rows => rows.map(row => row.id === updated.id ? { ...row, ...updated } : row));
+    if (!before || before.id !== updated.id) return;
+    const text = value => (value == null ? '' : String(value));
+    if (updated.status !== before.status) setDraftStatus(updated.status || 'new');
+    if (text(updated.quote_amount) !== text(before.quote_amount)) setDraftQuoteAmount(text(updated.quote_amount));
+    if (text(updated.partner_price) !== text(before.partner_price)) setDraftPartnerPrice(text(updated.partner_price));
+  }
+
   const draftRate = draftRateMode === 'auto' ? '' : draftRateMode === 'custom' ? draftCustomRate : draftRateMode;
   const draftCommission = commissionFor({
     final_price: draftFinalPrice, partner_price: draftPartnerPrice, quote_amount: draftQuoteAmount,
@@ -485,7 +497,7 @@ export default function QuoteRequestsAdmin() {
 
           <div id="quote-conversation">
             <QuoteThread key={selected.id} accessToken={accessToken} request={selected} isOwner={isOwner}
-              onUpdated={updated => setRequests(rows => rows.map(row => row.id === updated.id ? { ...row, ...updated } : row))}/>
+              onUpdated={threadUpdated}/>
           </div>
 
           {!isOwner && hasWorkflow && selected.request_type !== 'contact' && <section className="service-request-drawer-section">

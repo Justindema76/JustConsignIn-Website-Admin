@@ -115,7 +115,7 @@ export default async function handler(req, res) {
       const pdf = await quotePdf(quote, { lines, total, includes, validDays, by });
       const text = quoteEmailBody(quote, { message: body.message, lines, total, validDays });
       const sent = await emailCustomer(quote, {
-        subject: `Your Sunwings Transport quote: ${money(total)}`, body: text, by, title: 'Your quote',
+        subject: `Your Sunwings Transport quote: ${money(total)} + HST`, body: text, by, title: 'Your quote',
         attachments: [{ filename: `Sunwings-Quote-${refOf(quote.id)}.pdf`, content: pdf, contentType: 'application/pdf' }],
       });
       await saveMessage(id, {

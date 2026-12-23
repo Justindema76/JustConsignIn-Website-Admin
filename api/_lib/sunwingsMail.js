@@ -94,6 +94,14 @@ export async function emailCustomer(quote, { subject, body, by, attachments = []
   return { messageId: info.messageId, to, from: settings.smtp_from_email, ref };
 }
 
+// Prices on quotes are typed before tax. The customer always sees the HST and the full total.
+const HST_RATE = 0.13;
+export function withHst(price) {
+  const before = Math.round(Number(price || 0) * 100) / 100;
+  const hst = Math.round(before * HST_RATE * 100 + 1e-6) / 100;
+  return { before, hst, total: Math.round((before + hst) * 100) / 100 };
+}
+
 // ---- Quote PDF ------------------------------------------------------------------------
 
 const ascii = value => String(value ?? '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/→/g, '->').replace(/[^\x20-\x7E\n]/g, '');
@@ -132,8 +140,14 @@ export async function quotePdf(quote, { lines, total, includes, validDays, by })
     y -= 22;
   }
   page.drawLine({ start: { x: 48, y: y + 8 }, end: { x: 564, y: y + 8 }, thickness: 1, color: rgb(0.89, 0.91, 0.95) });
-  y -= 10;
-  text('Total', 360, 14, bold); const tot = money(total); page.drawText(tot, { x: 554 - bold.widthOfTextAtSize(tot, 18), y: y - 2, size: 18, font: bold, color: orange });
+  y -= 8;
+  const tax = withHst(total);
+  for (const [label, value] of [['Price before HST', tax.before], ['HST (13%)', tax.hst]]) {
+    const amt = money(value); text(label, 360, 11, font, grey);
+    page.drawText(amt, { x: 554 - font.widthOfTextAtSize(amt, 11), y, size: 11, font, color: navy }); y -= 18;
+  }
+  y -= 8;
+  text('Total', 360, 14, bold); const tot = money(tax.total); page.drawText(tot, { x: 554 - bold.widthOfTextAtSize(tot, 18), y: y - 2, size: 18, font: bold, color: orange });
   y -= 44;
   if (clean(includes)) {
     text('What’s included', 48, 11, bold); y -= 18;
@@ -147,8 +161,9 @@ export async function quotePdf(quote, { lines, total, includes, validDays, by })
 
 export function quoteEmailBody(quote, { message, lines, total, validDays }) {
   const first = String(quote.name || '').trim().split(/\s+/)[0] || 'there';
+  const tax = withHst(total);
   const list = lines.map(line => `• ${line.label}: ${money(line.amount)}`).join('\n');
-  return `${clean(message) || `Hi ${first},\n\nThanks for your patience. Here is your quote for your ${String(quote.service || 'job').toLowerCase()}.`}\n\n${list}\nTotal: ${money(total)}\n\nThe full quote is attached. It's good for ${Number(validDays) || 14} days. To book, just reply to this email.\n\nThanks,\nThe Sunwings Transport team`;
+  return `${clean(message) || `Hi ${first},\n\nThanks for your patience. Here is your quote for your ${String(quote.service || 'job').toLowerCase()}.`}\n\n${list}\n\nPrice before HST: ${money(tax.before)}\nHST (13%): ${money(tax.hst)}\nTotal: ${money(tax.total)}\n\nThe full quote is attached. It's good for ${Number(validDays) || 14} days. To book, just reply to this email.\n\nThanks,\nThe Sunwings Transport team`;
 }
 
 // ---- Heads-up to Marius's dispatch inbox when Justin sends him a job --------------------

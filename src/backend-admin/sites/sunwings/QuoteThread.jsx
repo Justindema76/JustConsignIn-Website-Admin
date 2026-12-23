@@ -8,6 +8,8 @@ import './quoteThread.css';
 // Justin and Marius both write here, so nothing happens outside the system.
 
 const money = n => '$' + Number(n || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Same rule as the quote email: prices are typed before tax, 13% HST is added for the customer.
+const hstOf = price => Math.round(Number(price || 0) * 13 + 1e-6) / 100;
 const when = value => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
@@ -54,7 +56,7 @@ function QuoteForm({ service, onSend, busy }) {
   return <div className="qt-quote-form">
     {lines.map((line, i) => <div className="qt-line-row" key={i}>
       <input value={line.label} onChange={e => set(i, 'label', e.target.value)} placeholder="What it’s for, e.g. 3 movers + truck, 4 hrs"/>
-      <input className="amt" inputMode="decimal" value={line.amount} onChange={e => set(i, 'amount', e.target.value)} placeholder="$"/>
+      <input className="amt" inputMode="decimal" value={line.amount} onChange={e => set(i, 'amount', e.target.value)} placeholder="$ + HST" aria-label="Price before HST"/>
       {lines.length > 1 ? <button type="button" className="qt-icon" onClick={() => setLines(rows => rows.filter((_, j) => j !== i))} aria-label="Remove line"><Trash2 size={15}/></button> : null}
     </div>)}
     <button type="button" className="qt-link" onClick={() => setLines(rows => [...rows, { label: '', amount: '' }])}><Plus size={14}/> Add a line</button>
@@ -62,9 +64,9 @@ function QuoteForm({ service, onSend, busy }) {
     <label>Message to the customer (optional)<textarea rows="3" value={message} onChange={e => setMessage(e.target.value)} placeholder="A short note above the quote. Leave blank for the standard one."/></label>
     <div className="qt-quote-foot">
       <label className="days">Good for<select value={validDays} onChange={e => setValidDays(e.target.value)}>{['7', '14', '30'].map(d => <option key={d} value={d}>{d} days</option>)}</select></label>
-      <b className="qt-total">Total {money(total)}</b>
+      <b className="qt-total">{money(total)} + {money(hstOf(total))} HST = {money(total + hstOf(total))}</b>
     </div>
-    <button type="button" className="site-admin-btn qt-send" disabled={busy || total <= 0} onClick={() => onSend({ action: 'quote', lines, includes, message, validDays })}><Send size={15}/> {busy ? 'Sending…' : `Send quote ${money(total)} with PDF`}</button>
+    <button type="button" className="site-admin-btn qt-send" disabled={busy || total <= 0} onClick={() => onSend({ action: 'quote', lines, includes, message, validDays })}><Send size={15}/> {busy ? 'Sending…' : `Send quote ${money(total + hstOf(total))} with PDF`}</button>
   </div>;
 }
 
