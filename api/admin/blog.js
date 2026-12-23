@@ -1,5 +1,6 @@
 import { supabaseUserRest } from '../_lib/supabase.js';
 import { requireSiteAccess } from '../_lib/websiteAdmin.js';
+import { blockEditor } from '../_lib/websiteAdmin.js';
 import { rebuildStudioSite } from '../_lib/studioRebuild.js';
 
 const fields = 'site_key,id,slug,title,excerpt,seo_title,seo_description,category,tags,featured_image,body,status,author_name,published_at,created_at,updated_at,content_blocks';
@@ -56,6 +57,7 @@ export default async function handler(req, res) {
 
   const user = await requireSiteAccess(req, res, siteKey);
   if (!user) return;
+  if (blockEditor(user, res)) return;
 
   try {
     if (req.method === 'GET') {

@@ -1,4 +1,5 @@
 import { requireSiteAccess } from '../../_lib/websiteAdmin.js';
+import { blockEditor } from '../../_lib/websiteAdmin.js';
 import { LOCATION_FIELDS, cleanLocation, deletePost, listPosts, savePost } from './_lib/content.js';
 
 const TABLE = 'sunwings_locations';
@@ -7,6 +8,7 @@ export default async function handler(req, res) {
   if (!['GET','POST','DELETE'].includes(req.method)) return res.status(405).json({ error: 'Method not allowed' });
   const owner = await requireSiteAccess(req, res, 'sunwings');
   if (!owner) return;
+  if (blockEditor(owner, res)) return;
 
   try {
     if (req.method === 'GET') {

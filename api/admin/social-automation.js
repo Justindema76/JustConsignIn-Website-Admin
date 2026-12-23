@@ -1,5 +1,6 @@
 import { supabaseUserRest } from '../_lib/supabase.js';
 import { requireSiteAccess } from '../_lib/websiteAdmin.js';
+import { blockEditor } from '../_lib/websiteAdmin.js';
 import {
   beginMetricoolOAuth,
   callMetricoolTool,
@@ -222,6 +223,7 @@ export default async function handler(req, res) {
   const site = SITE_CONFIG[siteKey];
   const user = await requireSiteAccess(req, res, siteKey);
   if (!user) return;
+  if (blockEditor(user, res)) return;
 
   try {
     if (req.method === 'GET') {

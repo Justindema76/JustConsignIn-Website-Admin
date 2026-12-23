@@ -1,4 +1,5 @@
 import { requireSiteAccess } from '../../_lib/websiteAdmin.js';
+import { blockEditor } from '../../_lib/websiteAdmin.js';
 import { supabaseUserRest } from '../../_lib/supabase.js';
 import { parseSupabase } from './_lib/content.js';
 
@@ -6,6 +7,7 @@ export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
   const user = await requireSiteAccess(req, res, 'sunwings');
   if (!user) return;
+  if (blockEditor(user, res)) return;
   try {
     const events = await parseSupabase(
       await supabaseUserRest(

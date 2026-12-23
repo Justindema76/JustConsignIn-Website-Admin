@@ -103,3 +103,13 @@ export async function requireSiteAccess(req, res, siteKey) {
 
   return { ...user, accessToken: token, role: collaborator.role };
 }
+
+// Editors (a limited Sunwings team role) may use Quotes and Jobs only. Call right after
+// resolving access on any other endpoint: returns true (and sends 403) when the caller is an editor.
+export function blockEditor(access, res) {
+  if (access && access.role === 'editor') {
+    res.status(403).json({ error: 'This is not available for your access level.' });
+    return true;
+  }
+  return false;
+}

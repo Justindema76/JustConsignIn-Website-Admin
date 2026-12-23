@@ -1,5 +1,5 @@
 import { supabaseRest, supabaseUserRest, supabaseUserStorage, supabaseUrl } from '../_lib/supabase.js';
-import { requireSiteAccess, requireWebsiteOwner } from '../_lib/websiteAdmin.js';
+import { blockEditor, requireSiteAccess, requireWebsiteOwner } from '../_lib/websiteAdmin.js';
 import { rebuildStudioSite } from '../_lib/studioRebuild.js';
 
 // Only these resources are open to site collaborators (not just the owner).
@@ -244,6 +244,8 @@ export default async function handler(req, res) {
     ? await requireSiteAccess(req, res, siteKey)
     : await requireWebsiteOwner(req, res);
   if (!user) return;
+  // Editors are limited to Quotes and Jobs; they may still read the site list to load the admin.
+  if (resource !== 'sites' && blockEditor(user, res)) return;
 
   try {
     if (req.method === 'GET' && resource === 'sites') {

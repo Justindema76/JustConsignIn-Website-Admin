@@ -6,9 +6,9 @@ export default {
   showSocialSidebar: true,
   // Phone-only bar fixed to the bottom of the screen (plus a Menu button for everything else).
   mobileTabs: [
-    { to: '/admin', label: 'Home', icon: 'home', end: true, partner: true },
-    { to: '/admin/sunwings/quotes', label: 'Quotes', icon: 'inbox', partner: true },
-    { to: '/admin/sunwings/calendar', label: 'Jobs', icon: 'calendar', partner: true },
+    { to: '/admin', label: 'Home', icon: 'home', end: true, partner: true , editor: true },
+    { to: '/admin/sunwings/quotes', label: 'Quotes', icon: 'inbox', partner: true , editor: true },
+    { to: '/admin/sunwings/calendar', label: 'Jobs', icon: 'calendar', partner: true , editor: true },
     { to: '/admin/sunwings/commission', label: 'Commission', icon: 'briefcase' },
     { to: '/admin/sunwings/analytics', label: 'Analytics', icon: 'chart' },
     { to: '/admin/sunwings/jobs', label: 'My jobs', icon: 'truck', partnerOnly: true },
@@ -19,8 +19,8 @@ export default {
       label: 'Quotes & Jobs',
       items: [
         // partner: true = Marius sees these too (every quote request, as it comes in).
-        { to: '/admin/sunwings/quotes', label: 'Quotes', icon: 'inbox', partner: true },
-        { to: '/admin/sunwings/calendar', label: 'Jobs', icon: 'calendar', partner: true },
+        { to: '/admin/sunwings/quotes', label: 'Quotes', icon: 'inbox', partner: true , editor: true },
+        { to: '/admin/sunwings/calendar', label: 'Jobs', icon: 'calendar', partner: true , editor: true },
         // Team members (Marius) see Commission read-only and the calculator without the commission %.
         { to: '/admin/sunwings/commission', label: 'Commission', icon: 'briefcase' },
         { to: '/admin/sunwings/pricing', label: 'Price calculator', icon: 'calculator' },
@@ -86,8 +86,8 @@ export default {
       { to: '/admin/sunwings/services', icon: 'truck', title: 'Service Posts', copy: 'Add and edit Sunwings services' },
       { to: '/admin/sunwings/locations', icon: 'map', title: 'Location Posts', copy: 'Add and edit service areas' },
       { to: '/admin/sunwings/blog', icon: 'book', title: 'Moving Tips Posts', copy: 'Add and edit moving articles' },
-      { to: '/admin/sunwings/quotes', icon: 'inbox', title: 'Quote Requests', copy: 'Review incoming leads' },
-      { to: '/admin/sunwings/calendar', icon: 'calendar', title: 'Job Calendar', copy: 'Schedule booked jobs on a calendar' },
+      { to: '/admin/sunwings/quotes', icon: 'inbox', title: 'Quote Requests', copy: 'Review incoming leads' , editor: true },
+      { to: '/admin/sunwings/calendar', icon: 'calendar', title: 'Job Calendar', copy: 'Schedule booked jobs on a calendar' , editor: true },
       { to: '/admin/sunwings/analytics', icon: 'chart', title: 'Analytics', copy: 'Review verified website leads and phone tracking' },
       { to: '/admin/sunwings/promotions', icon: 'sparkles', title: 'Pop-up, Slider & Banners', copy: 'Edit the pop-up, homepage slider, page banners and prices', ownerOnly: true },
     ],

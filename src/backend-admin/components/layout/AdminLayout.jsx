@@ -36,9 +36,15 @@ export default function AdminLayout() {
   const [siteKey, setSiteKey] = useState(getAdminSiteKey());
   const siteConfig = useMemo(() => getSiteConfig(siteKey), [siteKey]);
   const navGroups = useMemo(() => {
-    // Partners (Marius) only see partner pages; everyone else never sees them.
+    // Partners only see partner pages. Editors (a limited team role) see only the
+    // items flagged editor:true (Quotes and Jobs). Everyone else: everything not ownerOnly.
     const isPartner = user?.role === 'partner';
-    const keep = item => isPartner ? item.partnerOnly || item.partner : !item.partnerOnly && (isOwnerUser(user) || !item.ownerOnly);
+    const isEditor = user?.role === 'editor';
+    const keep = item => isPartner
+      ? item.partnerOnly || item.partner
+      : isEditor
+        ? Boolean(item.editor)
+        : !item.partnerOnly && (isOwnerUser(user) || !item.ownerOnly);
     return siteConfig.navGroups
       .map(group => ({ ...group, items: group.items.filter(keep) }))
       .filter(group => group.items.length > 0);
@@ -50,6 +56,16 @@ export default function AdminLayout() {
       .filter(item => item.ownerOnly)
       .map(item => item.to.split('?')[0]);
     return blocked.some(path => location.pathname === path || location.pathname.startsWith(`${path}/`));
+  }, [siteConfig, user, location.pathname]);
+  // Editors are locked to Quotes and Jobs: any other admin path is blocked, not just hidden.
+  const editorBlocked = useMemo(() => {
+    if (user?.role !== 'editor') return false;
+    const allowed = [...siteConfig.navGroups.flatMap(group => group.items), ...(siteConfig.mobileTabs || [])]
+      .filter(item => item.editor)
+      .map(item => item.to.split('?')[0]);
+    const path = location.pathname;
+    if (allowed.includes(path)) return false;
+    return !allowed.some(base => base !== '/admin' && (path === base || path.startsWith(`${base}/`)));
   }, [siteConfig, user, location.pathname]);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState(() => {
@@ -240,7 +256,7 @@ export default function AdminLayout() {
           </div>
         </div>
       </header>
-      <main className={`site-admin-main ${/\/pages\/[^/]+$|\/global\/(header|footer)$/.test(location.pathname) ? 'site-admin-main-wide' : ''}`}>{ownerPageBlocked ? <section className="site-admin-card" style={{ maxWidth: 560 }}><h1>Owner only</h1><p>This page is only available to the site owner.</p><Link className="site-admin-btn" to="/admin">Back to Home</Link></section> : <Outlet />}</main>
+      <main className={`site-admin-main ${/\/pages\/[^/]+$|\/global\/(header|footer)$/.test(location.pathname) ? 'site-admin-main-wide' : ''}`}>{(ownerPageBlocked || editorBlocked) ? <section className="site-admin-card" style={{ maxWidth: 560 }}><h1>Not available</h1><p>This page isn’t part of your access. You can work with Quotes and Jobs.</p><Link className="site-admin-btn" to="/admin/sunwings/quotes">Go to Quotes</Link></section> : <Outlet />}</main>
       {siteConfig.mobileTabs ? <nav className="site-admin-tabbar" aria-label="Quick actions">
         {siteConfig.mobileTabs.filter(item => (user?.role === 'partner' ? item.partnerOnly || item.partner : !item.partnerOnly && (isOwnerUser(user) || !item.ownerOnly))).map(item => {
           const Icon = item.icon === 'home' ? Home : getSiteIcon(item.icon);

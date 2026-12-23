@@ -1,5 +1,6 @@
 import { supabaseUserRest } from '../../_lib/supabase.js';
 import { requireSiteAccess } from '../../_lib/websiteAdmin.js';
+import { blockEditor } from '../../_lib/websiteAdmin.js';
 
 // Price calculator settings (Admin › Price calculator). Private: stored in sunwings_integrations
 // as provider 'pricing' (owner and approved collaborators only). Needs migration
@@ -16,6 +17,7 @@ export default async function handler(req, res) {
   if (!['GET', 'POST'].includes(req.method)) return res.status(405).json({ error: 'Method not allowed' });
   const owner = await requireSiteAccess(req, res, SITE_KEY);
   if (!owner) return;
+  if (blockEditor(owner, res)) return;
   try {
     if (req.method === 'GET') {
       const rows = await parseSupabase(

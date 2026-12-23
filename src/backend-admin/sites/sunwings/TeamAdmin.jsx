@@ -5,8 +5,8 @@ import { addCollaborator, loadCollaborators, removeCollaborator } from './sunwin
 
 const SITE_KEY = 'sunwings';
 const ROLE_COPY = {
-  admin: 'Full access to this site, same as you.',
-  editor: 'Content, social and leads only — no Pages, Global Styles, Header/Footer, Integrations or Settings.',
+  admin: 'Everything a team member can reach: quotes, jobs, commission, analytics, prices, content and social. Not your owner-only pages (Pages, banners, Settings, Integrations, Team).',
+  editor: 'Quotes and Jobs only. Cannot see commission, prices, analytics, content or social, and cannot reach them by link.',
 };
 
 export default function TeamAdmin() {
@@ -91,8 +91,8 @@ export default function TeamAdmin() {
         <label className="wide">
           Access level
           <select value={role} onChange={e => setRole(e.target.value)}>
-            <option value="editor">Editor — content, social and leads</option>
-            <option value="admin">Admin — full access to this site</option>
+            <option value="editor">Editor — Quotes and Jobs only</option>
+            <option value="admin">Admin — full team access</option>
           </select>
           <small>{ROLE_COPY[role]}</small>
         </label>
