@@ -19,6 +19,7 @@ export default function TeamAdmin() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [savingId, setSavingId] = useState('');
 
   const refresh = () => {
     if (!accessToken) return;
@@ -39,6 +40,22 @@ export default function TeamAdmin() {
       setError(err.message);
     } finally {
       setBusy(false);
+    }
+  };
+
+  // Change someone's role from the list. Saves right away (the server updates the existing row).
+  const changeRole = async (collaborator, nextRole) => {
+    if (nextRole === collaborator.role) return;
+    setError(''); setMessage(''); setSavingId(collaborator.id);
+    try {
+      const saved = await addCollaborator(accessToken, { siteKey: SITE_KEY, email: collaborator.email, role: nextRole, label: collaborator.label || '' });
+      if (saved?.role !== nextRole) throw new Error('The role was not saved. Try again.');
+      setCollaborators(rows => rows.map(row => row.id === collaborator.id ? { ...row, role: saved.role } : row));
+      setMessage(`${collaborator.label || collaborator.email} is now ${nextRole === 'admin' ? 'an Admin' : 'an Editor'}.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSavingId('');
     }
   };
 
@@ -99,7 +116,11 @@ export default function TeamAdmin() {
                 <strong style={{ display: 'block', fontSize: 13.5 }}>{c.label || c.email}</strong>
                 <small style={{ display: 'block', color: '#6d7175', fontSize: 11.5 }}>{c.email}</small>
               </div>
-              <span className={`site-admin-status ${c.role === 'admin' ? 'active' : 'draft'}`}>{c.role}</span>
+              <select value={c.role} disabled={Boolean(savingId)} onChange={e => changeRole(c, e.target.value)} aria-label={`Role for ${c.label || c.email}`}
+                style={{ width: '100%', minHeight: 40, border: '1px solid #d7dce1', borderRadius: 8, background: '#fff', color: '#202223', padding: '0 10px', font: 'inherit', fontSize: 16, cursor: 'pointer' }}>
+                <option value="admin">Admin</option>
+                <option value="editor">Editor</option>
+              </select>
               <button className="site-admin-text-button" type="button" onClick={() => remove(c)} aria-label={`Remove ${c.email}`}><Trash2 size={15}/></button>
             </div>)}
           </div>}
