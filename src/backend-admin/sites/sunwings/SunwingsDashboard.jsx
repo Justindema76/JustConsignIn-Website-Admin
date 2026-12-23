@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CalendarDays, ChevronRight, Inbox, RefreshCw, Truck } from 'lucide-react';
+import { CalendarDays, ChevronRight, Inbox, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../auth/AdminAuthContext';
 import { getSiteIcon } from '../icons';
 import { checkQuoteReplies, loadSunwingsQuotes } from './sunwingsAdminService';
@@ -75,10 +75,10 @@ function buildTodo(rows, now, isOwner) {
       why: `Came in ${ago(now - Date.parse(row.created_at))}. Not sent to Marius yet.`,
       cta: 'Open', to: quoteLink,
     });
-    // Marius: jobs Justin sent that still need his price.
-    if (!isOwner && ['forwarded', 'reviewing', 'needs_quote', 'marius_working'].includes(row.status) && row.partner_price == null) reasons.push({
+    // Marius: every quote that still needs his price, new ones included.
+    if (!isOwner && !(job.contact && row.status === 'new') && ['new', 'forwarded', 'reviewing', 'needs_quote', 'marius_working'].includes(row.status) && row.partner_price == null) reasons.push({
       rank: 1, tag: ['amber', row.status === 'marius_working' ? 'Send your quote' : 'Needs your price'],
-      why: row.status === 'marius_working' ? `You're getting details. Send the quote from the job when ready.` : `Sent to you ${sinceSent}. Message the customer or send your quote.`,
+      why: row.status === 'marius_working' ? `You're getting details. Send the quote from the job when ready.` : `Came in ${ago(now - Date.parse(row.created_at))}. Message the customer or send your quote.`,
       cta: 'Open', to: quoteLink,
     });
     // Justin: jobs with Marius that have no quote yet. Flags it when Marius has gone quiet for a day.
@@ -270,7 +270,6 @@ export default function SunwingsDashboard({ quick = [], sections = [] }) {
       <div className="swd-link-grid">
         <Link to="/admin/sunwings/calendar" className="swd-link"><CalendarDays size={16}/> Jobs calendar</Link>
         {!isOwner ? <Link to="/admin/sunwings/quotes" className="swd-link"><Inbox size={16}/> Quotes</Link> : null}
-        {!isOwner ? <Link to="/admin/sunwings/jobs" className="swd-link"><Truck size={16}/> Jobs from Justin</Link> : null}
         {isOwner && quick.filter(item => !item.ownerOnly || isOwner).map(item => {
           const Icon = getSiteIcon(item.icon);
           return <Link key={item.to} to={item.to} className="swd-link"><Icon size={16}/> {item.title}</Link>;

@@ -4,6 +4,7 @@ import { supabaseUserRest } from '../../_lib/supabase.js';
 import { withPhotoUrls } from '../../_lib/sunwingsPhotos.js';
 import { notifyDispatch } from '../../_lib/sunwingsMail.js';
 import { parseSupabase, SITE_KEY } from './_lib/content.js';
+import { visibleQuotes } from './_lib/visibleQuotes.js';
 
 const BASE_FIELDS = [
   'site_key','id','request_type','name','phone','email','service','move_from','move_to',
@@ -95,8 +96,8 @@ function nullableIso(value) {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
-// Editors (e.g. Marius) only see jobs Justin has sent them, never Justin's private notes or
-// commission. Only the owner sees every request and can forward, delete or set commission.
+// Marius sees every quote request right away (see visibleQuotes), never Justin's private notes or
+// commission. Only the owner can forward, delete or set commission.
 const OWNER_ONLY_FIELDS = ['admin_notes', 'commission_rate', 'commission_status', 'commission_paid_at', 'commission_paid_method', 'partner_update_unseen'];
 const OWNER_ONLY_INPUTS = ['forward', 'shareContact', 'markPartnerSeen', 'commissionRate', 'commissionStatus', 'commissionPaidAt', 'commissionPaidMethod', 'adminNotes'];
 
@@ -146,14 +147,14 @@ export default async function handler(req, res) {
   const owner = await requireSiteAccess(req, res, 'sunwings');
   if (!owner) return;
   const isOwner = owner.role === 'owner';
-  const sentOnly = isOwner ? '' : '&forwarded_at=not.is.null';
+  const visible = visibleQuotes(owner.role);
 
   try {
     if (req.method === 'GET') {
       const requests = await parseSupabase(
         await withFieldFallback(
           owner.accessToken,
-          fields => `sunwings_quote_requests?site_key=eq.${SITE_KEY}&select=${encodeURIComponent(fields)}${sentOnly}&order=created_at.desc`,
+          fields => `sunwings_quote_requests?site_key=eq.${SITE_KEY}&select=${encodeURIComponent(fields)}${visible}&order=created_at.desc`,
           { method: 'GET' },
         ),
         'Unable to load Sunwings quote requests.',
@@ -288,7 +289,7 @@ export default async function handler(req, res) {
       payload.last_activity_at = now;
     }
 
-    const patchPath = fields => `sunwings_quote_requests?site_key=eq.${SITE_KEY}&id=eq.${encodeURIComponent(id)}${sentOnly}&select=${encodeURIComponent(fields)}`;
+    const patchPath = fields => `sunwings_quote_requests?site_key=eq.${SITE_KEY}&id=eq.${encodeURIComponent(id)}${visible}&select=${encodeURIComponent(fields)}`;
     const patch = body => withFieldFallback(owner.accessToken, patchPath, {
       method: 'PATCH',
       headers: { Prefer: 'return=representation' },

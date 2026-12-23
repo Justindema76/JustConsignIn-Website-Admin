@@ -379,7 +379,7 @@ export default function QuoteRequestsAdmin() {
       <div>
         <p className="site-admin-eyebrow">Quotes</p>
         <h1>Quotes</h1>
-        <p>{isOwner ? 'Track Sunwings enquiries from the website through review, quote, acceptance and booking.' : 'Jobs Justin sent you, with the customer’s full details. Update the step and your price as the job goes.'}</p>
+        <p>{isOwner ? 'Track Sunwings enquiries from the website through review, quote, acceptance and booking.' : 'Every quote request, with the customer’s full details. Update the step and your price as the job goes.'}</p>
       </div>
       <div className="quote-head-actions">
         <Link className="site-admin-btn" to="/admin/sunwings/calendar"><CalendarDays size={15}/> Jobs calendar</Link>
@@ -419,7 +419,7 @@ export default function QuoteRequestsAdmin() {
     </div>
 
     {loading ? <div className="site-admin-card site-admin-empty large"><p>Loading quote requests…</p></div> :
-      requests.length === 0 ? <div className="site-admin-card site-admin-empty large"><Workflow size={30}/><h2>{isOwner ? 'No requests yet' : 'No jobs yet'}</h2><p>{isOwner ? 'Full Quote, Quick Quote and Contact submissions will all appear here.' : 'Jobs Justin sends you will show up here.'}</p></div> :
+      requests.length === 0 ? <div className="site-admin-card site-admin-empty large"><Workflow size={30}/><h2>{isOwner ? 'No requests yet' : 'No jobs yet'}</h2><p>{isOwner ? 'Full Quote, Quick Quote and Contact submissions will all appear here.' : 'New quote requests show up here as soon as they come in.'}</p></div> :
       <section className="qr-list" aria-label="Quotes">
         <div className="qr-head"><span>Customer</span><span>Job</span><span>Route</span><span>Status</span><span className="num">Price</span><span>Received</span></div>
         {filtered.length === 0 ? <div className="qr-empty">{statusFilter === 'quotes' ? 'No open quotes. New requests show up here.' : 'Nothing matches these filters.'}</div> :
@@ -501,10 +501,10 @@ export default function QuoteRequestsAdmin() {
               <p className="site-admin-eyebrow">Marius</p>
               {!hasWorkflow ? null : selected.forwarded_at
                 ? <span className="job-chip sent">✓ Sent {shortDate(selected.forwarded_at)}</span>
-                : <button className="site-admin-btn" type="button" disabled={saving} onClick={() => quickUpdate({ forward: true }, 'Sent to Marius. It’s now in his “Jobs from Justin”.')}><Send size={14}/> Send to Marius</button>}
+                : <button className="site-admin-btn" type="button" disabled={saving} onClick={() => quickUpdate({ forward: true }, 'Sent to Marius. It’s now in his “Jobs from Justin”.')}><Send size={14}/> Email it to him again</button>}
             </div>
             {!hasWorkflow ? <p className="job-setup-note">Turns on once the database setup “Sunwings - Marius jobs &amp; commission setup (Nov 3)” has been run in Supabase.</p> : <>
-              <p className="job-hint">Once sent, Marius sees this job in his Quote Requests with the customer’s full name, phone, email and all details, so he can work with them directly. Jobs you haven’t sent stay hidden from him.</p>
+              <p className="job-hint">Marius already sees this quote in his admin and got it by email. You don’t need to send it. Use the button only to email it to him again.</p>
               {selected.partner_updated_at && <div className="job-partner-update">
                 <strong>Marius updated this job {shortDate(selected.partner_updated_at)}</strong>
                 <span>Status: {MARIUS_STATUS_LABEL[selected.partner_status] || '—'} · Price: {selected.partner_price == null ? '—' : money(selected.partner_price)}{selected.final_price != null ? ` · Final: ${money(selected.final_price)}` : ''}</span>

@@ -3,9 +3,10 @@ import { supabaseUserRest } from '../../_lib/supabase.js';
 import { withPhotoUrls } from '../../_lib/sunwingsPhotos.js';
 import { checkDispatch } from '../../_lib/sunwingsDispatch.js';
 import { checkInbox, clean, emailCustomer, listMessages, loadQuote, money, quoteEmailBody, quotePdf, refOf, saveMessage, touchQuote } from '../../_lib/sunwingsMail.js';
+import { visibleQuotes } from './_lib/visibleQuotes.js';
 
 // The back-and-forth on one Sunwings job: emails to the customer, their replies, notes and quotes.
-// Justin sees everything. Marius sees and writes on jobs Justin sent him. Nothing is ever deleted.
+// Justin sees everything. Marius sees and writes on every quote. Nothing is ever deleted.
 
 const OWNER_ONLY_FIELDS = ['admin_notes', 'commission_rate', 'commission_status', 'commission_paid_at', 'commission_paid_method', 'partner_update_unseen'];
 const forViewer = (row, isOwner) => {
@@ -16,8 +17,8 @@ const forViewer = (row, isOwner) => {
 };
 
 async function canSee(viewer, id) {
-  const sentOnly = viewer.role === 'owner' ? '' : '&forwarded_at=not.is.null';
-  const response = await supabaseUserRest(viewer.accessToken, `sunwings_quote_requests?site_key=eq.sunwings&id=eq.${encodeURIComponent(id)}${sentOnly}&select=id`, { method: 'GET' });
+  const visible = visibleQuotes(viewer.role);
+  const response = await supabaseUserRest(viewer.accessToken, `sunwings_quote_requests?site_key=eq.sunwings&id=eq.${encodeURIComponent(id)}${visible}&select=id`, { method: 'GET' });
   const rows = await response.json().catch(() => []);
   return response.ok && Array.isArray(rows) && rows.length > 0;
 }

@@ -18,7 +18,7 @@ export default {
       id: 'leads',
       label: 'Quotes & Jobs',
       items: [
-        // partner: true = Marius sees these too (only the jobs Justin sent him).
+        // partner: true = Marius sees these too (every quote request, as it comes in).
         { to: '/admin/sunwings/quotes', label: 'Quotes', icon: 'inbox', partner: true },
         { to: '/admin/sunwings/calendar', label: 'Jobs', icon: 'calendar', partner: true },
         // Team members (Marius) see Commission read-only and the calculator without the commission %.

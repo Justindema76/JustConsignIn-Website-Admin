@@ -1,6 +1,7 @@
 import { requireSiteAccess } from '../../_lib/websiteAdmin.js';
 import { supabaseSecret, supabaseUrl, supabaseUserRest } from '../../_lib/supabase.js';
 import { withPhotoUrls } from '../../_lib/sunwingsPhotos.js';
+import { visibleQuotes } from './_lib/visibleQuotes.js';
 
 function clean(value, max = 4000) {
   return String(value ?? '').trim().slice(0, max);
@@ -22,8 +23,8 @@ export default async function handler(req, res) {
 
   try {
     // Check this person can see the job, using their own sign-in.
-    const sentOnly = viewer.role === 'owner' ? '' : '&forwarded_at=not.is.null';
-    const check = await supabaseUserRest(viewer.accessToken, `sunwings_quote_requests?site_key=eq.sunwings&id=eq.${encodeURIComponent(id)}${sentOnly}&select=id`, { method: 'GET' });
+    const visible = visibleQuotes(viewer.role);
+    const check = await supabaseUserRest(viewer.accessToken, `sunwings_quote_requests?site_key=eq.sunwings&id=eq.${encodeURIComponent(id)}${visible}&select=id`, { method: 'GET' });
     const rows = await check.json().catch(() => []);
     if (!check.ok || !Array.isArray(rows) || !rows.length) return res.status(404).json({ error: 'That job is not available.' });
 
