@@ -23,10 +23,9 @@ export function guessFolder(item) {
   return 'Other';
 }
 
-// Small preview instead of the full-size original (Supabase image resizing).
+// Photos are kept small (2000px), so the photo itself is the preview: Supabase's image
+// resizing only works on the paid plan.
 export function previewUrl(item) {
-  if ((item.mediaType || 'image') !== 'image' || !/\/storage\/v1\/object\/public\//.test(item.url || '') || /\.gif$/i.test(item.url)) return item.url;
-  // resize=contain: the whole photo, shrunk (the default crops it to a narrow strip).
-  return `${item.url.replace('/object/public/', '/render/image/public/')}?width=480&height=480&resize=contain&quality=70`;
+  return item.url;
 }
 

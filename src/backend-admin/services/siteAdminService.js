@@ -50,9 +50,31 @@ function publicMediaUrl(bucket, name) {
   return `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${encoded}`;
 }
 
-async function uploadPublicAsset(accessToken, file, { bucket, allowedTypes, maxBytes, invalidTypeMessage, prefix = '' }) {
+// Phone photos arrive at 3-5 MB. Bigger than any page shows them, so save a 2000px copy instead.
+// Only JPEGs; anything that can't be shrunk is uploaded as it is.
+async function shrinkPhoto(file) {
+  if (String(file?.type || '').toLowerCase() !== 'image/jpeg' || file.size < 700 * 1024) return file;
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    const small = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+    return small && small.size < file.size ? new File([small], file.name, { type: 'image/jpeg' }) : file;
+  } catch {
+    return file;
+  }
+}
+
+async function uploadPublicAsset(accessToken, original, { bucket, allowedTypes, maxBytes, invalidTypeMessage, prefix = '' }) {
   if (!accessToken && !currentAccessToken()) throw new Error('Your admin session expired. Sign in again.');
-  if (!file) throw new Error('Choose a file first.');
+  if (!original) throw new Error('Choose a file first.');
+  const file = await shrinkPhoto(original);
   const type = String(file.type || '').toLowerCase();
   if (!allowedTypes.has(type)) throw new Error(invalidTypeMessage);
   if (!file.size) throw new Error('The selected file is empty.');
