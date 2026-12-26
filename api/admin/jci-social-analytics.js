@@ -67,7 +67,7 @@ function metricList(data) {
 // Totals per metric: followers-type numbers use the latest value, everything else is added up.
 function totals(data) {
   const out = {};
-  const latest = name => /follower|fans|subscriber|audience|count$/i.test(name);
+  const latest = name => /follower|fans|subscriber|audience|count$|EV0[12]$/i.test(name);
   const series = (name, values) => {
     const nums = values.map(v => (Array.isArray(v) ? Number(v[v.length - 1]) : typeof v === 'object' && v ? Number(v.value ?? v.y ?? v.total) : Number(v))).filter(Number.isFinite);
     if (nums.length) out[name] = latest(name) ? nums[nums.length - 1] : nums.reduce((a, b) => a + b, 0);
@@ -82,6 +82,15 @@ function totals(data) {
       }
     }
   };
+  // Metricool table answer: { headers: [{ columns: [...] }], rows: [[...], ...] } — one row per day or one total row.
+  if (Array.isArray(data?.rows) && data?.headers?.[0]?.columns) {
+    const cols = data.headers[0].columns;
+    cols.forEach((col, i) => {
+      if (/date/i.test(col)) return;
+      series(col, data.rows.map(row => row[i]));
+    });
+    return out;
+  }
   walk(data);
   return out;
 }
@@ -122,7 +131,7 @@ export default async function handler(req, res) {
     const networks = await Promise.all(NETWORKS.map(async network => {
       try {
         const available = parse(await callMetricoolTool(credentials.accessToken, metricsTool.name, argsFor(metricsTool, { brandId, ...range, network })));
-        const list = metricList(available).slice(0, 12);
+        const list = metricList(available).filter(m => !/do not use/i.test(m.name)).slice(0, 12);
         const debug = req.query?.debug && user.role === 'owner';
         if (!list.length) return { network, connected: false, ...(debug ? { available } : {}) };
         const data = parse(await callMetricoolTool(credentials.accessToken, dataTool.name, argsFor(dataTool, { brandId, ...range, network, metrics: list.map(m => m.id) })));
@@ -135,8 +144,13 @@ export default async function handler(req, res) {
       }
     }));
 
+    let brand;
+    const settingsTool = tools.find(t => /brandSettings/i.test(t.name));
+    if (req.query?.debug && user.role === 'owner' && settingsTool) {
+      brand = parse(await callMetricoolTool(credentials.accessToken, settingsTool.name, argsFor(settingsTool, { brandId })).catch(e => ({ content: [{ text: e.message }] })));
+    }
     return res.status(200).json({
-      connected: true, days, range, posts, networks,
+      connected: true, days, range, posts, networks, ...(brand ? { brand } : {}),
       ...(req.query?.debug && user.role === 'owner' ? { schemas: { [metricsTool.name]: metricsTool.inputSchema, [dataTool.name]: dataTool.inputSchema } } : {}),
     });
   } catch (error) {
