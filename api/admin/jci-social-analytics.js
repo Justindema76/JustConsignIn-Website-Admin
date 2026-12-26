@@ -127,6 +127,14 @@ export default async function handler(req, res) {
     const dataTool = tools.find(t => /analytics.?data|get_?analytics$/i.test(t.name));
     if (!metricsTool || !dataTool) return res.status(200).json({ connected: false, posts, reason: 'The social account didn’t offer analytics.' });
 
+    // Only JustConsignIn's own Metricool brand counts: never show another brand's numbers here.
+    const settingsTool = tools.find(t => /brandSettings/i.test(t.name));
+    const brand = settingsTool ? parse(await callMetricoolTool(credentials.accessToken, settingsTool.name, argsFor(settingsTool, { brandId })).catch(() => null)) : null;
+    const brandName = String((brand && (brand.label || brand.name || brand.data?.label)) || '').trim();
+    if (brandName && !/consign/i.test(brandName)) {
+      return res.status(200).json({ connected: false, posts, brandName, reason: `The social account connected here is the Metricool brand “${brandName}”, not JustConsignIn. JustConsignIn needs its own brand in Metricool with its Instagram, Facebook, TikTok and YouTube connected; then pick it in Social Automation.` });
+    }
+
     const range = { start: `${day(days)}T00:00:00-05:00`, end: `${day(0)}T23:59:59-05:00` };
     const networks = await Promise.all(NETWORKS.map(async network => {
       try {
@@ -144,13 +152,8 @@ export default async function handler(req, res) {
       }
     }));
 
-    let brand;
-    const settingsTool = tools.find(t => /brandSettings/i.test(t.name));
-    if (req.query?.debug && user.role === 'owner' && settingsTool) {
-      brand = parse(await callMetricoolTool(credentials.accessToken, settingsTool.name, argsFor(settingsTool, { brandId })).catch(e => ({ content: [{ text: e.message }] })));
-    }
     return res.status(200).json({
-      connected: true, days, range, posts, networks, ...(brand ? { brand } : {}),
+      connected: true, days, range, posts, networks, brandName,
       ...(req.query?.debug && user.role === 'owner' ? { schemas: { [metricsTool.name]: metricsTool.inputSchema, [dataTool.name]: dataTool.inputSchema } } : {}),
     });
   } catch (error) {
