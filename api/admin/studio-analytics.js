@@ -14,7 +14,9 @@ const STUDIO_PAGES = begins('/shopify-studio');
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
-  const user = await requireSiteAccess(req, res, 'shopifystudio');
+  // ?area=main → the rest of justindematteis.com (its own dashboard); otherwise the Studio pages.
+  const main = req.query?.area === 'main';
+  const user = await requireSiteAccess(req, res, main ? 'justindematteis' : 'shopifystudio');
   if (!user) return;
 
   const { values: cfg, missing } = config('STUDIO_GA4_PROPERTY_ID');
@@ -26,7 +28,7 @@ export default async function handler(req, res) {
   const both = [current, previous];
   const now = [current];
   const studio = (request, extra) => {
-    const filters = [STUDIO_PAGES, request.dimensionFilter, extra].filter(Boolean);
+    const filters = [main ? { notExpression: STUDIO_PAGES } : STUDIO_PAGES, request.dimensionFilter, extra].filter(Boolean);
     return { ...request, dimensionFilter: filters.length > 1 ? { andGroup: { expressions: filters } } : filters[0] };
   };
   const top = (dimension, metric, limit = 10, extra = {}) => ({

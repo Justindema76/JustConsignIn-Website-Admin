@@ -35,6 +35,7 @@ function editTarget(page) {
 }
 
 function editorLabel(page) {
+  if (page.id === 'shopify-studio') return 'Own dashboard';
   if (page.editor === 'section') return 'Hamilton & Niagara';
   if (page.editor === 'visual') return 'Visual editor';
   if (page.editor === 'blog') return 'Blog manager';
@@ -46,6 +47,7 @@ function editorLabel(page) {
 }
 
 function customPageNote(page) {
+  if (page.note) return page.note;
   if (page.id === 'faq') return 'Dedicated FAQ editor needed to preserve FAQ structured data.';
   if (page.kind === 'form') return 'Dedicated form editor needed.';
   if (page.kind === 'application') return 'Managed as application UI, not page-builder content.';

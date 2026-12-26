@@ -55,6 +55,7 @@ import JillAnalytics from '../sites/shopifystudio/JillAnalytics';
 import StudioPagesAdmin from '../sites/shopifystudio/StudioPagesAdmin';
 import StudioPageEditor from '../sites/shopifystudio/StudioPageEditor';
 import GalleryAdmin from '../sites/shopifystudio/GalleryAdmin';
+import SiteAnalytics from '../sites/justindematteis/SiteAnalytics';
 import ArtStoreAdmin from '../sites/shopifystudio/ArtStoreAdmin';
 
 const JUSTIN = ['justindematteis'];
@@ -129,6 +130,7 @@ export default function AdminApp() {
         <Route path="/admin/content-calendar" element={only(STUDIO, <ContentCalendar />)} />
         <Route path="/admin/studio-api" element={only(STUDIO, <StudioApiAdmin />)} />
         <Route path="/admin/studio-analytics" element={only(STUDIO, <StudioAnalytics />)} />
+        <Route path="/admin/site-analytics" element={only(JUSTIN, <SiteAnalytics />)} />
         <Route path="/admin/jill-analytics" element={only(STUDIO, <JillAnalytics />)} />
         <Route path="/admin/social-image" element={only(JCI, <SocialImageStudio />)} />
         <Route path="/admin/social-automation" element={only(SOCIAL_SITES, <SocialAutomation />)} />

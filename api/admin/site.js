@@ -233,6 +233,11 @@ function uploaderLabel(user) {
   return first ? `${first} (${role})` : role.charAt(0).toUpperCase() + role.slice(1);
 }
 
+// JustinDeMatteis.com pages and posts get their Google title, description and sitemap entry when the site builds.
+async function rebuildJustinSite(siteKey, reason) {
+  if (siteKey === 'justindematteis') await rebuildStudioSite(reason);
+}
+
 export default async function handler(req, res) {
   if (!['GET', 'POST', 'DELETE'].includes(req.method)) return res.status(405).json({ error: 'Method not allowed' });
 
@@ -337,6 +342,7 @@ export default async function handler(req, res) {
         if (!versionResponse.ok) {
           await versionResponse.json().catch(() => ({}));
         }
+        await rebuildJustinSite(siteKey, `page published: ${pageId}`);
       }
 
       return res.status(200).json({
@@ -419,6 +425,7 @@ export default async function handler(req, res) {
           const data = await response.json().catch(() => ({}));
           throw new Error(data?.message || 'Unable to delete work post');
         }
+        await rebuildJustinSite(siteKey, 'work post deleted');
         return res.status(200).json({ ok: true });
       }
 
@@ -436,6 +443,7 @@ export default async function handler(req, res) {
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data?.message || 'Unable to save work post');
+        await rebuildJustinSite(siteKey, `work post saved: ${payload.slug}`);
         return res.status(200).json({ post: Array.isArray(data) ? data[0] : data });
       }
     }
@@ -466,6 +474,7 @@ export default async function handler(req, res) {
           const data = await response.json().catch(() => ({}));
           throw new Error(data?.message || 'Unable to delete AI post');
         }
+        await rebuildJustinSite(siteKey, 'AI post deleted');
         return res.status(200).json({ ok: true });
       }
 
@@ -483,6 +492,7 @@ export default async function handler(req, res) {
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data?.message || 'Unable to save AI post');
+        await rebuildJustinSite(siteKey, `AI post saved: ${payload.slug}`);
         return res.status(200).json({ post: Array.isArray(data) ? data[0] : data });
       }
     }

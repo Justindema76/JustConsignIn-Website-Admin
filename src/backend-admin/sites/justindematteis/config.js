@@ -32,6 +32,23 @@ export default {
       ],
     },
     {
+      // Same website, edited in the Shopify Studio dashboard: these links switch to it.
+      id: 'studio',
+      label: 'Shopify Studio',
+      items: [
+        { to: '/admin/go?site=shopifystudio&to=/admin/blog', label: 'Shopify Tips', icon: 'book' },
+        { to: '/admin/go?site=shopifystudio&to=/admin/studio-pages', label: 'Studio Pages', icon: 'panels' },
+        { to: '/admin/go?site=shopifystudio&to=/admin/service-requests', label: 'Free Reviews & Quotes', icon: 'inbox' },
+      ],
+    },
+    {
+      id: 'analytics',
+      label: 'Analytics',
+      items: [
+        { to: '/admin/site-analytics', label: 'Analytics', icon: 'chart' },
+      ],
+    },
+    {
       id: 'website',
       label: 'Website',
       items: [
@@ -67,6 +84,7 @@ export default {
       { to: '/admin/business-outreach', icon: 'briefcase', title: 'Business Outreach', copy: 'Companies hiring and potential freelance clients' },
       { to: '/admin/work-posts', icon: 'panels', title: 'Work Posts', copy: 'Work experience and case studies' },
       { to: '/admin/ai-posts', icon: 'sparkles', title: 'AI Posts', copy: 'AI + development project content' },
+      { to: '/admin/site-analytics', icon: 'chart', title: 'Analytics', copy: 'Visitors, top pages and project requests' },
     ],
     sections: [
       {
@@ -75,6 +93,7 @@ export default {
         copy: 'Manage content that belongs to JustinDeMatteis.com.',
         items: [
           { to: '/admin/blog', icon: 'book', title: 'Blog Posts', copy: 'Create and manage articles.' },
+          { to: '/admin/go?site=shopifystudio&to=/admin/blog', icon: 'book', title: 'Shopify Tips', copy: 'Opens the Shopify Studio dashboard.' },
           { to: '/admin/work-posts', icon: 'panels', title: 'Work Posts', copy: 'Manage work experience, case studies and project content.' },
           { to: '/admin/ai-posts', icon: 'sparkles', title: 'AI Posts', copy: 'Manage AI + development project content.' },
           { to: '/admin/videos', icon: 'video', title: 'YouTube Videos', copy: 'Manage videos and Shorts used by the site.' },

@@ -518,7 +518,11 @@ export default function SiteBuilder() {
         if (!active) return;
         setGlobalStyles(normalizeGlobalStyles(styleState.value, siteKey));
 
-        let data = state.draft?.content || null;
+        // JustinDeMatteis.com: when the live page is newer than the saved draft, open the live version,
+        // so publishing never puts old wording or an empty Google title back on the site.
+        const liveIsNewer = siteKey === 'justindematteis' && state.published?.content && state.draft?.updated_at
+          && new Date(state.published.updated_at) > new Date(state.draft.updated_at);
+        let data = (liveIsNewer ? state.published.content : state.draft?.content) || null;
         let migratedLocal = false;
 
         if (!data) {
