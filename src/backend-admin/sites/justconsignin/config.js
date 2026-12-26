@@ -11,6 +11,7 @@ export default {
         { to: '/admin/demo-requests', label: 'Demo Requests', icon: 'inbox' },
         { to: '/admin/beta-partners', label: 'Beta Partners', icon: 'handshake' },
         { to: '/admin/outreach', label: 'Outreach Map', icon: 'map' },
+        { to: '/admin/shop-emails', label: 'Shop Emails', icon: 'inbox' },
       ],
     },
     {

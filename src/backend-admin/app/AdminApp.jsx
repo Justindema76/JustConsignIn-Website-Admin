@@ -13,6 +13,7 @@ import BusinessOutreachAdmin from '../features/business-outreach/BusinessOutreac
 import DepartmentsAdmin from '../features/departments/DepartmentsAdmin';
 import MediaAdmin from '../features/media/MediaAdmin';
 import OutreachMap from '../features/outreach/OutreachMap';
+import ShopEmailsAdmin from '../features/shop-emails/ShopEmailsAdmin';
 import SocialImageStudio from '../features/media/SocialImageStudio';
 import SettingsAdmin from '../features/settings/SettingsAdmin';
 import SiteBuilder from '../features/site-builder/SiteBuilder';
@@ -107,6 +108,7 @@ export default function AdminApp() {
         <Route path="/admin/demo-requests" element={only(JCI, <DemoRequestsAdmin />)} />
         <Route path="/admin/beta-partners" element={only(JCI, <BetaApplicationsAdmin />)} />
         <Route path="/admin/outreach" element={only(JCI, <OutreachMap />)} />
+        <Route path="/admin/shop-emails" element={only(JCI, <ShopEmailsAdmin />)} />
 
         <Route path="/admin/service-requests" element={only(JUSTIN_AND_STUDIO, <ServiceRequestsAdmin key={getAdminSiteKey()} />)} />
         <Route path="/admin/hiring-contacts" element={only(JUSTIN, <HiringContactsAdmin />)} />

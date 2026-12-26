@@ -1,0 +1,16 @@
+.shop-email-address{display:flex;gap:14px;align-items:flex-end;padding:18px;margin-bottom:16px}
+.shop-email-address label{flex:1;display:grid;gap:6px;font-weight:700}
+.shop-email-address small{font-weight:400;color:#5c6470}
+.shop-email-address input{width:100%;padding:10px 12px;border:1px solid #c9ced4;border-radius:8px;font:inherit;font-weight:400}
+.shop-email-filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.shop-email-status{padding:5px 9px;border-radius:999px;font-size:11px;font-weight:800;background:#eef1f4;color:#4d565f;white-space:nowrap}
+.shop-email-status.draft{background:#fff0c9;color:#704f00}
+.shop-email-status.sent{background:#e3eefb;color:#164f88}
+.shop-email-status.replied,.shop-email-status.demo,.shop-email-status.won{background:#e2f5ea;color:#14683e}
+.shop-email-status.unsubscribed{background:#fde8e5;color:#8e241c}
+.shop-email-source{margin:0;font-size:13px;color:#5c6470}
+.shop-email-missing{margin:0;font-weight:700;color:#8e241c}
+.shop-email-actions{display:flex;flex-wrap:wrap;gap:10px}
+@media(max-width:700px){.shop-email-address{flex-direction:column;align-items:stretch}}
+.shop-emails .demo-request-workflow input,.shop-emails .demo-request-workflow textarea,.shop-email-address input{box-sizing:border-box;font-weight:400}
+.shop-emails .demo-request-workflow textarea{font-size:15px;line-height:1.55}
