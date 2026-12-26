@@ -130,7 +130,7 @@ export default async function handler(req, res) {
     // Only JustConsignIn's own Metricool brand counts: never show another brand's numbers here.
     const settingsTool = tools.find(t => /brandSettings/i.test(t.name));
     const brand = settingsTool ? parse(await callMetricoolTool(credentials.accessToken, settingsTool.name, argsFor(settingsTool, { brandId })).catch(() => null)) : null;
-    const brandName = String((brand && (brand.label || brand.name || brand.data?.label)) || '').trim();
+    const brandName = (JSON.stringify(brand || '').match(/\\?"(?:label|name)\\?"\s*:\s*\\?"([^"\\]+)/) || [])[1]?.trim() || '';
     if (brandName && !/consign/i.test(brandName)) {
       return res.status(200).json({ connected: false, posts, brandName, reason: `The social account connected here is the Metricool brand “${brandName}”, not JustConsignIn. JustConsignIn needs its own brand in Metricool with its Instagram, Facebook, TikTok and YouTube connected; then pick it in Social Automation.` });
     }
