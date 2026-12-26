@@ -37,6 +37,7 @@ function argsFor(tool, { brandId, start, end, network, metrics }) {
     else if (/^(start|from|init|since|date_?from|startdate)/.test(k)) args[key] = start;
     else if (/^(end|to|until|date_?to|enddate)/.test(k)) args[key] = end;
     else if (/network|provider|platform|social/.test(k)) args[key] = network;
+    else if (/connector/.test(k)) args[key] = 'evolution';
     else if (/metric/.test(k) && metrics) args[key] = prop.type === 'array' ? metrics : metrics.join(',');
   }
   return args;
@@ -47,11 +48,20 @@ function parse(result) {
   try { return JSON.parse(text); } catch { return text; }
 }
 
-// Metric names from the "available metrics" answer, whatever its shape.
-function metricNames(data) {
-  const list = Array.isArray(data) ? data : data?.metrics || data?.data || data?.result || [];
-  if (!Array.isArray(list)) return typeof list === 'object' ? Object.keys(list) : [];
-  return list.map(item => (typeof item === 'string' ? item : item?.metric || item?.name || item?.id)).filter(Boolean);
+// Metric ids (Data Studio field ids such as IGPO01) and their names from the "available metrics" answer.
+function metricList(data) {
+  const found = [];
+  const walk = node => {
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (node && typeof node === 'object') {
+      const id = node.id || node.fieldId || node.metricId || node.field_id || node.metric;
+      if (typeof id === 'string' && /^[A-Z]{2,}[A-Z0-9]*\d{2,}$/.test(id)) found.push({ id, name: node.name || node.label || node.description || id });
+      Object.values(node).forEach(walk);
+    } else if (typeof node === 'string' && /^[A-Z]{2,}[A-Z0-9]*\d{2,}$/.test(node)) found.push({ id: node, name: node });
+  };
+  walk(data);
+  const seen = new Set();
+  return found.filter(m => !seen.has(m.id) && seen.add(m.id));
 }
 
 // Totals per metric: followers-type numbers use the latest value, everything else is added up.
@@ -108,14 +118,18 @@ export default async function handler(req, res) {
     const dataTool = tools.find(t => /analytics.?data|get_?analytics$/i.test(t.name));
     if (!metricsTool || !dataTool) return res.status(200).json({ connected: false, posts, reason: 'The social account didn’t offer analytics.' });
 
-    const range = { start: day(days), end: day(0) };
+    const range = { start: `${day(days)}T00:00:00-05:00`, end: `${day(0)}T23:59:59-05:00` };
     const networks = await Promise.all(NETWORKS.map(async network => {
       try {
         const available = parse(await callMetricoolTool(credentials.accessToken, metricsTool.name, argsFor(metricsTool, { brandId, ...range, network })));
-        const metrics = metricNames(available).slice(0, 12);
-        if (!metrics.length) return { network, connected: false };
-        const data = parse(await callMetricoolTool(credentials.accessToken, dataTool.name, argsFor(dataTool, { brandId, ...range, network, metrics })));
-        return { network, connected: true, totals: totals(data), ...(req.query?.debug && user.role === 'owner' ? { metrics, raw: data } : {}) };
+        const list = metricList(available).slice(0, 12);
+        const debug = req.query?.debug && user.role === 'owner';
+        if (!list.length) return { network, connected: false, ...(debug ? { available } : {}) };
+        const data = parse(await callMetricoolTool(credentials.accessToken, dataTool.name, argsFor(dataTool, { brandId, ...range, network, metrics: list.map(m => m.id) })));
+        const names = Object.fromEntries(list.map(m => [m.id, m.name]));
+        const raw = totals(data);
+        const named = Object.fromEntries(Object.entries(raw).map(([key, value]) => [names[key] || key, value]));
+        return { network, connected: true, totals: named, ...(debug ? { list, available, raw: data } : {}) };
       } catch (error) {
         return { network, connected: false, reason: error.message };
       }
