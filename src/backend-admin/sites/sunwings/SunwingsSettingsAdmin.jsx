@@ -25,6 +25,7 @@ const EMPTY = {
   hero_cta_label: 'View Services',
   hero_cta_url: '/services',
   favicon_url: '',
+  site_offline: '',
 };
 
 export default function SunwingsSettingsAdmin() {
@@ -131,6 +132,13 @@ export default function SunwingsSettingsAdmin() {
 
       <div className="site-admin-page-head settings-subhead">
         <div><p className="site-admin-eyebrow">Sunwings Transport</p><h2>Website settings</h2><p>Business contact details, SEO defaults and homepage settings for Sunwings only.</p></div>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', margin: '0 0 14px', border: '1px solid', borderColor: settings.site_offline === '1' ? '#efc6c2' : '#dfe3e8', borderRadius: 10, background: settings.site_offline === '1' ? '#fff2f1' : '#fafbfc', cursor: 'pointer' }}>
+          <input type="checkbox" checked={settings.site_offline === '1'} onChange={event => update('site_offline', event.target.checked ? '1' : '')} style={{ width: 18, height: 18 }}/>
+          <span>
+            <strong style={{ display: 'block', fontSize: 13 }}>{settings.site_offline === '1' ? 'Site is OFF — visitors see only the logo' : 'Take the whole site offline (show logo only)'}</strong>
+            <small style={{ color: '#6d7175' }}>Replaces every page with a one-page Sunwings logo. Turn it back off here anytime. Save to apply.</small>
+          </span>
+        </label>
         <button className="site-admin-btn" type="button" onClick={save} disabled={busy}><Save size={15}/> {busy ? 'Saving…' : 'Save Website Settings'}</button>
       </div>
 

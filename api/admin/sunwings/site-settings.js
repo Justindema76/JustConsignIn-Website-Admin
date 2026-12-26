@@ -19,6 +19,7 @@ const ALLOWED_KEYS = new Set([
   'hero_cta_label',
   'hero_cta_url',
   'favicon_url',
+  'site_offline',
   'trustindex_widget_id',
   'featured_reviews',
   // Promotions & Banners: JSON values, see src/backend-admin/sites/sunwings/PromotionsAdmin.jsx
