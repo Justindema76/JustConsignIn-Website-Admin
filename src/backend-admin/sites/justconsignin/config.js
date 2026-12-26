@@ -42,6 +42,11 @@ export default {
       ],
     },
     {
+      id: 'analytics',
+      label: 'Analytics',
+      items: [{ to: '/admin/jci-analytics', label: 'Analytics', icon: 'chart' }],
+    },
+    {
       id: 'settings',
       label: 'Settings',
       items: [
@@ -56,6 +61,7 @@ export default {
       { to: '/admin/beta-partners', icon: 'handshake', title: 'Beta Partners', copy: 'Founding Partner workflow' },
       { to: '/admin/website/pages', icon: 'panels', title: 'Pages', copy: 'Edit public pages' },
       { to: '/admin/social-automation', icon: 'sparkles', title: 'Social Automation', copy: 'Create and schedule content' },
+      { to: '/admin/jci-analytics', icon: 'chart', title: 'Analytics', copy: 'Visitors, Google search and social media' },
     ],
     sections: [
       {
