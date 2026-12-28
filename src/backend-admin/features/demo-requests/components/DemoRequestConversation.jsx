@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Mail, RefreshCw, Send, StickyNote } from 'lucide-react';
 import { addDemoRequestNote, loadDemoRequestMessages, sendDemoRequestEmail } from '../demoRequests.service';
 import { buildConversation, emailDraft } from '../conversation';
+import { loadDraft, saveDraft } from '../drafts';
 import './DemoRequestConversation.css';
 
 function when(value) {
@@ -25,11 +26,12 @@ function Message({ item }) {
 // Mounted fresh for each request, so a half-written email can never move to another person.
 export default function DemoRequestConversation({ request, accessToken, emails, emailsLoading, focusEmail, onEmailSent, onRepliesSeen, onRepliesFound }) {
   const first = request.first_name || 'Customer';
+  const [kept] = useState(() => loadDraft(request.id));
   const [messages, setMessages] = useState([]);
   const [mode, setMode] = useState('email');
-  const [edited, setEdited] = useState(null);
-  const [copies, setCopies] = useState(null);
-  const [note, setNote] = useState('');
+  const [edited, setEdited] = useState(kept.edited);
+  const [copies, setCopies] = useState(kept.copies);
+  const [note, setNote] = useState(kept.note);
   const [checking, setChecking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -61,6 +63,7 @@ export default function DemoRequestConversation({ request, accessToken, emails, 
   };
 
   useEffect(() => { load(false); }, [request.id, request.reply_unseen]);
+  useEffect(() => { saveDraft(request.id, { edited, copies, note }); }, [request.id, edited, copies, note]);
   useEffect(() => { if (list.current) list.current.scrollTop = list.current.scrollHeight; }, [items.length]);
   useEffect(() => {
     if (!focusEmail) return;
@@ -77,10 +80,12 @@ export default function DemoRequestConversation({ request, accessToken, emails, 
         const { message } = await addDemoRequestNote(accessToken, request.id, note);
         setMessages(current => [...current, message]);
         setNote('');
+        saveDraft(request.id, { edited, copies, note: '' });
       } else {
         const payload = await sendDemoRequestEmail(accessToken, { requestId: request.id, subject: email.subject, message: email.message, ccEmails: copies?.cc || '', bccEmails: copies?.bcc || '' });
         setEdited(null);
         setCopies(null);
+        saveDraft(request.id, { note });
         onEmailSent?.(payload);
       }
     } catch (err) {
@@ -118,6 +123,7 @@ export default function DemoRequestConversation({ request, accessToken, emails, 
           <input aria-label="BCC" placeholder="BCC" value={copies.bcc} autoCapitalize="none" onChange={event => setCopies({ ...copies, bcc: event.target.value })}/>
         </div> : <button type="button" className="demo-chat-link" onClick={() => setCopies({ cc: '', bcc: '' })}>Add CC or BCC</button>}
         <textarea ref={messageBox} aria-label="Message" rows="10" maxLength="12000" value={email.message} onChange={event => setEdited({ ...email, message: event.target.value })}/>
+        {!unchanged && email.message.trim() && <p className="demo-chat-hint">Not sent yet. Saved in this browser.</p>}
       </> : <textarea aria-label="Note" rows="4" maxLength="8000" value={note} onChange={event => setNote(event.target.value)} placeholder={`Private note. ${first} never sees it. Phone call? Write what was said.`}/>}
       <button className="site-admin-btn demo-chat-send" type="button" onClick={send} disabled={busy || (mode === 'note' ? !note.trim() : unchanged || !email.subject.trim() || !email.message.trim())}>
         {mode === 'email' ? <Send size={14}/> : <StickyNote size={14}/>} {busy ? (mode === 'email' ? 'Sending…' : 'Saving…') : mode === 'email' ? `Send to ${request.email}` : 'Save note'}

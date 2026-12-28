@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarClock, Inbox, Mail, Phone, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useAuth } from '../../auth/AdminAuthContext';
 import DemoRequestConversation from './components/DemoRequestConversation';
+import { saveDraft } from './drafts';
 import DemoRequestScheduler from './components/DemoRequestScheduler';
 import { isFollowUpDue } from './conversation';
 import {
@@ -200,6 +201,7 @@ export default function DemoRequestsAdmin() {
     setSuccess('');
     try {
       await deleteDemoRequest(accessToken, selected.id);
+      saveDraft(selected.id, {});
       const remaining = requests.filter(row => row.id !== selected.id);
       setRequests(remaining);
       setSelectedId(remaining[0]?.id || '');
@@ -242,7 +244,7 @@ export default function DemoRequestsAdmin() {
       </select>
     </div>
 
-    {loading ? <div className="site-admin-card site-admin-empty large"><p>Loading demo requests…</p></div> : requests.length === 0 ? <div className="site-admin-card site-admin-empty large"><Inbox size={28}/><h2>No demo requests yet</h2><p>When someone submits the Request a Free Demo form, the request will appear here.</p></div> : <div className="demo-request-admin-grid">
+    {loading && !requests.length ? <div className="site-admin-card site-admin-empty large"><p>Loading demo requests…</p></div> : requests.length === 0 ? <div className="site-admin-card site-admin-empty large"><Inbox size={28}/><h2>No demo requests yet</h2><p>When someone submits the Request a Free Demo form, the request will appear here.</p></div> : <div className="demo-request-admin-grid">
       <section className="site-admin-card demo-request-list" aria-label="Demo request list">
         {filtered.length === 0 ? <div className="site-admin-empty">No requests match this filter.</div> : filtered.map(request => <button key={request.id} type="button" className={`demo-request-row${request.id === selected?.id ? ' selected' : ''}`} onClick={() => setSelectedId(request.id)}>
           <div className="demo-request-row-main">

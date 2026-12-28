@@ -28,6 +28,7 @@ The email history is attached to the demo request record; it is not a file attac
 - `DemoRequestsAdmin.jsx` — inbox, lead details, workflow and feature composition.
 - `components/DemoRequestConversation.jsx` — conversation, email form and notes.
 - `conversation.js` — puts emails, replies and notes in date order; decides what is due.
+- `drafts.js` — keeps unsent emails and notes in this browser until they are sent.
 - `components/DemoRequestEmailHistory.jsx` — email history, still used by Service Requests.
 - `/api/admin/demo-request-messages.js` — owner-protected notes and replies.
 - `/api/_lib/demoRequestInbox.js` — reads replies from the mailbox (never marks, moves or deletes mail).
