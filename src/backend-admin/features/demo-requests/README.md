@@ -32,7 +32,7 @@ The email history is attached to the demo request record; it is not a file attac
 - `drafts.js` — keeps unsent emails and notes in this browser until they are sent.
 - `components/DemoRequestEmailHistory.jsx` — email history, still used by Service Requests.
 - `/api/admin/demo-request-messages.js` — owner-protected notes and replies.
-- `/api/_lib/demoRequestInbox.js` — reads replies from the mailbox (never marks, moves or deletes mail).
+- `/api/_lib/demoRequestInbox.js` — reads replies from the Inbox, and emails sent from a mail app from the Sent folder (never marks, moves or deletes mail).
 - `backend/migrations/20261227_demo_request_follow_up.sql` — run before deploying this feature.
 - `demoRequests.service.js` — browser-to-admin API client.
 - `/api/admin/demo-requests.js` — owner-protected request CRUD.

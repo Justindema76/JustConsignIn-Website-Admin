@@ -49,6 +49,7 @@ export default function DemoRequestsAdmin() {
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [emails, setEmails] = useState([]);
   const [emailsLoading, setEmailsLoading] = useState(false);
+  const [mailChecks, setMailChecks] = useState(0);
 
   const refresh = useCallback(async () => {
     if (!accessToken) return;
@@ -67,17 +68,18 @@ export default function DemoRequestsAdmin() {
 
   useEffect(() => { refresh(); }, [refresh]);
 
-  // Look for new replies once the list is up. The list only reloads if there are any.
+  const refreshQuietly = useCallback(() => {
+    loadDemoRequests(accessToken).then(setRequests).catch(() => {});
+    setMailChecks(count => count + 1);
+  }, [accessToken]);
+
+  // Look for new mail once the list is up. The page only reloads if there is any.
   useEffect(() => {
     if (!accessToken) return;
     checkDemoRequestReplies(accessToken)
-      .then(({ inbox }) => { if (inbox?.saved) return loadDemoRequests(accessToken).then(setRequests); return null; })
+      .then(({ inbox }) => { if (inbox?.saved || inbox?.savedSent) refreshQuietly(); })
       .catch(() => {});
-  }, [accessToken]);
-
-  const refreshQuietly = useCallback(() => {
-    loadDemoRequests(accessToken).then(setRequests).catch(() => {});
-  }, [accessToken]);
+  }, [accessToken, refreshQuietly]);
 
   const markRepliesSeen = useCallback(id => {
     setRequests(rows => rows.some(row => row.id === id && row.reply_unseen) ? rows.map(row => row.id === id ? { ...row, reply_unseen: false } : row) : rows);
@@ -131,7 +133,7 @@ export default function DemoRequestsAdmin() {
   useEffect(() => {
     if (selected?.id) refreshEmails(selected.id);
     else setEmails([]);
-  }, [selected?.id, refreshEmails]);
+  }, [selected?.id, refreshEmails, mailChecks]);
 
   // Never show one person's emails under another while the next set loads.
   const requestEmails = useMemo(() => emails.filter(email => email.demo_request_id === selected?.id), [emails, selected?.id]);

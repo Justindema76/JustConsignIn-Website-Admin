@@ -1,7 +1,8 @@
-// Reads replies to demo-request emails from the JustConsignIn mailbox, using the login saved in
-// Settings › Email. Looks at sender and subject lines first and opens only emails that belong to a
-// demo request. Never marks mail as read, moves it or deletes it.
+// Reads the JustConsignIn mailbox, using the login saved in Settings › Email: replies from the Inbox,
+// and emails the owner sent from their own mail app from the Sent folder. Looks at names and subject
+// lines first and opens only emails that belong to a demo request. Never marks mail as read, moves it or deletes it.
 
+import { createHash } from 'node:crypto';
 import { ImapFlow } from 'imapflow';
 import { simpleParser } from 'mailparser';
 import { supabaseRest, supabaseUserRest } from './supabase.js';
@@ -53,6 +54,50 @@ async function loadMailSettings() {
   return settings;
 }
 
+// The same email always gets the same id, so two checks at once can't save it twice.
+const idFor = messageId => {
+  const hex = createHash('sha256').update(messageId).digest('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+};
+
+async function saveReply({ match, mail, createdAt, asOwner }) {
+  const [row] = await rest('demo_request_messages?on_conflict=email_message_id', {
+    method: 'POST',
+    headers: { Prefer: 'return=representation,resolution=ignore-duplicates' },
+    body: JSON.stringify({
+      demo_request_id: match.requestId, kind: 'email_in', created_at: createdAt,
+      subject: clean(mail.subject, 300) || null, body: replyOnly(mail.text), from_email: match.party,
+      attachments: (mail.attachments || []).map(file => file.filename).filter(Boolean).slice(0, 10),
+      email_message_id: match.messageId,
+    }),
+  }) || [];
+  if (!row) return false;
+  await asOwner(`demo_requests?id=eq.${encodeURIComponent(match.requestId)}`, {
+    method: 'PATCH', headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({ replied_at: createdAt, reply_unseen: true }),
+  });
+  return true;
+}
+
+async function saveSent({ match, mail, createdAt, asOwner, from }) {
+  const [row] = await rest('demo_request_emails?on_conflict=id', {
+    method: 'POST',
+    headers: { Prefer: 'return=representation,resolution=ignore-duplicates' },
+    body: JSON.stringify({
+      id: idFor(match.messageId), demo_request_id: match.requestId, created_at: createdAt, sent_at: createdAt,
+      to_email: match.party, from_email: from, subject: clean(mail.subject, 240) || '(No subject)',
+      body_text: replyOnly(mail.text) || '(No text in this email.)', delivery_status: 'sent', provider_message_id: match.messageId,
+    }),
+  }) || [];
+  if (!row) return false;
+  // Same as sending from the admin: a New request becomes Contacted.
+  await asOwner(`demo_requests?id=eq.${encodeURIComponent(match.requestId)}&status=eq.new`, {
+    method: 'PATCH', headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({ status: 'contacted', contacted_at: createdAt }),
+  });
+  return true;
+}
+
 let lastCheck = 0;
 
 export async function checkDemoInbox({ token, force = false }) {
@@ -60,12 +105,17 @@ export async function checkDemoInbox({ token, force = false }) {
   lastCheck = Date.now();
   const asOwner = ownerRest(token);
 
-  const [requests, sent] = await Promise.all([
+  const [requests, sent, replies] = await Promise.all([
     asOwner('demo_requests?select=id,email,created_at&order=created_at.desc&limit=1000', { method: 'GET' }),
     asOwner('demo_request_emails?select=demo_request_id,provider_message_id&provider_message_id=not.is.null&order=created_at.desc&limit=1000', { method: 'GET' }),
+    rest('demo_request_messages?kind=eq.email_in&select=demo_request_id,email_message_id&order=created_at.desc&limit=1000', { method: 'GET' }),
   ]);
-  if (!requests.length) return { saved: 0 };
-  const sentIds = new Map(sent.map(row => [row.provider_message_id, row.demo_request_id]));
+  if (!requests.length) return { saved: 0, savedSent: 0 };
+  const known = new Map([
+    ...sent.map(row => [row.provider_message_id, row.demo_request_id]),
+    ...replies.map(row => [row.email_message_id, row.demo_request_id]),
+  ]);
+  const saved = new Set(known.keys());
 
   const settings = await loadMailSettings();
   const own = new Set([settings.smtp_from_email, settings.smtp_username].map(lower));
@@ -77,51 +127,62 @@ export async function checkDemoInbox({ token, force = false }) {
   // Without a listener, a dropped mailbox connection crashes the whole request.
   client.on('error', error => console.error('[demo requests] inbox connection error', error?.message));
 
-  let saved = 0;
+  const count = { in: 0, out: 0 };
   await client.connect();
   try {
-    const lock = await client.getMailboxLock('INBOX', { readOnly: true });
-    try {
-      const matches = [];
-      const since = new Date(Date.now() - LOOK_BACK_DAYS * 86400000);
-      for await (const msg of client.fetch({ since }, { uid: true, envelope: true })) {
-        const from = lower(msg.envelope?.from?.[0]?.address);
-        const messageId = clean(msg.envelope?.messageId, 1000);
-        if (!from || !messageId || own.has(from)) continue;
-        const requestId = matchRequest({ from, inReplyTo: msg.envelope.inReplyTo, date: msg.envelope.date }, requests, sentIds);
-        if (requestId) matches.push({ uid: msg.uid, from, messageId, requestId, date: msg.envelope.date });
-      }
+    const list = await client.list();
+    const sentFolder = list.find(f => f.specialUse === '\\Sent') || list.find(f => /(^|\.|\/)sent( (items|messages|mail))?$/i.test(f.path));
+    const folders = [['INBOX', 'in'], ...(sentFolder ? [[sentFolder.path, 'out']] : [])];
+    const since = new Date(Date.now() - LOOK_BACK_DAYS * 86400000);
 
-      const known = matches.length
-        ? new Set((await rest('demo_request_messages?kind=eq.email_in&select=email_message_id&order=created_at.desc&limit=1000', { method: 'GET' })).map(row => row.email_message_id))
-        : new Set();
-      for (const match of matches.filter(item => !known.has(item.messageId))) {
-        const message = await client.fetchOne(String(match.uid), { source: true }, { uid: true });
-        if (!message?.source) continue;
-        const mail = await simpleParser(message.source);
-        const createdAt = new Date(match.date || Date.now()).toISOString();
-        const [row] = await rest('demo_request_messages?on_conflict=email_message_id', {
-          method: 'POST',
-          headers: { Prefer: 'return=representation,resolution=ignore-duplicates' },
-          body: JSON.stringify({
-            demo_request_id: match.requestId, kind: 'email_in', created_at: createdAt,
-            subject: clean(mail.subject, 300) || null, body: replyOnly(mail.text), from_email: match.from,
-            attachments: (mail.attachments || []).map(file => file.filename).filter(Boolean).slice(0, 10),
-            email_message_id: match.messageId,
-          }),
-        }) || [];
-        if (!row) continue;
-        saved += 1;
-        await asOwner(`demo_requests?id=eq.${encodeURIComponent(match.requestId)}`, {
-          method: 'PATCH', headers: { Prefer: 'return=representation' },
-          body: JSON.stringify({ replied_at: createdAt, reply_unseen: true }),
-        });
+    const found = [];
+    for (const [path, way] of folders) {
+      const lock = await client.getMailboxLock(path, { readOnly: true });
+      try {
+        for await (const msg of client.fetch({ since }, { uid: true, envelope: true })) found.push({ way, uid: msg.uid, envelope: msg.envelope || {} });
+      } finally {
+        lock.release();
       }
-    } finally {
-      lock.release();
     }
+
+    // Oldest first, so an answer can be matched to the email before it.
+    const at = item => new Date(item.envelope.date || 0).getTime();
+    const matches = [];
+    for (const { way, uid, envelope } of found.sort((a, b) => at(a) - at(b))) {
+      const messageId = clean(envelope.messageId, 1000);
+      if (!messageId || saved.has(messageId)) continue;
+      const people = (way === 'in' ? [envelope.from?.[0]] : [...(envelope.to || []), ...(envelope.cc || [])])
+        .map(person => lower(person?.address)).filter(address => address && !own.has(address));
+      for (const party of people) {
+        const requestId = matchRequest({ from: party, inReplyTo: envelope.inReplyTo, date: envelope.date }, requests, known);
+        if (!requestId) continue;
+        known.set(messageId, requestId);
+        matches.push({ way, uid, party, messageId, requestId, date: envelope.date });
+        break;
+      }
+    }
+
+    for (const [path, way] of folders) {
+      const mine = matches.filter(match => match.way === way);
+      if (!mine.length) continue;
+      const lock = await client.getMailboxLock(path, { readOnly: true });
+      try {
+        for (const match of mine) {
+          const message = await client.fetchOne(String(match.uid), { source: true }, { uid: true });
+          if (!message?.source) continue;
+          const mail = await simpleParser(message.source);
+          const createdAt = new Date(match.date || Date.now()).toISOString();
+          const done = way === 'in'
+            ? await saveReply({ match, mail, createdAt, asOwner })
+            : await saveSent({ match, mail, createdAt, asOwner, from: lower(settings.smtp_username) });
+          if (done) count[way] += 1;
+        }
+      } finally {
+        lock.release();
+      }
+    }
+    return { saved: count.in, savedSent: count.out, sentFolder: Boolean(sentFolder) };
   } finally {
     await client.logout().catch(() => {});
   }
-  return { saved };
 }

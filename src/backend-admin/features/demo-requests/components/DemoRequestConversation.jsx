@@ -52,8 +52,8 @@ export default function DemoRequestConversation({ request, accessToken, emails, 
       setMessages(payload.messages || []);
       onRepliesSeen?.(request.id);
       if (payload.inbox?.error) setError(`Couldn’t check for replies: ${payload.inbox.error}`);
-      else if (check) setInfo(payload.inbox?.saved ? 'New replies added.' : 'No new replies.');
-      if (payload.inbox?.saved) onRepliesFound?.();
+      else if (check) setInfo(payload.inbox?.saved ? 'New replies added.' : payload.inbox?.savedSent ? 'Added emails you sent from your mail app.' : 'No new replies.');
+      if (payload.inbox?.saved || payload.inbox?.savedSent) onRepliesFound?.();
     } catch (err) {
       setError(err?.message || 'Unable to load the conversation.');
     } finally {
