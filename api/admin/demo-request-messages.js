@@ -1,5 +1,5 @@
 import { requireWebsiteOwner } from '../_lib/websiteAdmin.js';
-import { checkDemoInbox, rest } from '../_lib/demoRequestInbox.js';
+import { checkDemoInbox, ownerRest, rest } from '../_lib/demoRequestInbox.js';
 
 // GET                 looks for new replies (used when the Demo Requests list opens)
 // GET ?requestId=...  notes and replies for one request, and marks its reply as seen
@@ -18,9 +18,9 @@ function readBody(req) {
   return req.body;
 }
 
-async function lookForReplies(force) {
+async function lookForReplies(token, force) {
   try {
-    return await checkDemoInbox({ force });
+    return await checkDemoInbox({ token, force });
   } catch (error) {
     console.error('[demo requests] inbox check failed', error);
     return { error: error?.message || 'the mailbox did not answer.' };
@@ -34,12 +34,12 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       const requestId = String(req.query?.requestId || '');
-      if (!requestId) return res.status(200).json({ inbox: await lookForReplies(false) });
+      if (!requestId) return res.status(200).json({ inbox: await lookForReplies(owner.accessToken, false) });
       if (!UUID.test(requestId)) return res.status(400).json({ error: 'A valid request ID is required.' });
 
-      const inbox = req.query?.check === 'now' ? await lookForReplies(true) : null;
+      const inbox = req.query?.check === 'now' ? await lookForReplies(owner.accessToken, true) : null;
       const messages = await rest(`demo_request_messages?demo_request_id=eq.${requestId}&select=${SELECT}&order=created_at.asc&limit=500`, { method: 'GET' });
-      await rest(`demo_requests?id=eq.${requestId}&reply_unseen=is.true`, {
+      await ownerRest(owner.accessToken)(`demo_requests?id=eq.${requestId}&reply_unseen=is.true`, {
         method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ reply_unseen: false }),
       });
       return res.status(200).json({ messages, inbox });

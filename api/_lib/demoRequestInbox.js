@@ -4,7 +4,7 @@
 
 import { ImapFlow } from 'imapflow';
 import { simpleParser } from 'mailparser';
-import { supabaseRest } from './supabase.js';
+import { supabaseRest, supabaseUserRest } from './supabase.js';
 
 const LOOK_BACK_DAYS = 90;
 const CHECK_EVERY_MS = 120000;
@@ -12,12 +12,17 @@ const CHECK_EVERY_MS = 120000;
 const clean = (value, max = 8000) => String(value ?? '').trim().slice(0, max);
 const lower = value => clean(value, 320).toLowerCase();
 
-export async function rest(path, options = {}) {
-  const response = await supabaseRest(path, options);
+async function readJson(response) {
   const data = await response.json().catch(() => null);
   if (!response.ok) throw new Error(data?.message || `Database request failed (${response.status}).`);
   return data;
 }
+
+// Server key: demo_request_messages and the saved mail login.
+export const rest = async (path, options = {}) => readJson(await supabaseRest(path, options));
+
+// Owner's sign-in: demo_requests and demo_request_emails do not allow the server key.
+export const ownerRest = token => async (path, options = {}) => readJson(await supabaseUserRest(token, path, options));
 
 // Keep only the new reply, not the earlier email quoted under it.
 export function replyOnly(text) {
@@ -50,13 +55,14 @@ async function loadMailSettings() {
 
 let lastCheck = 0;
 
-export async function checkDemoInbox({ force = false } = {}) {
+export async function checkDemoInbox({ token, force = false }) {
   if (!force && Date.now() - lastCheck < CHECK_EVERY_MS) return { skipped: true };
   lastCheck = Date.now();
+  const asOwner = ownerRest(token);
 
   const [requests, sent] = await Promise.all([
-    rest('demo_requests?select=id,email,created_at&order=created_at.desc&limit=1000', { method: 'GET' }),
-    rest('demo_request_emails?select=demo_request_id,provider_message_id&provider_message_id=not.is.null&order=created_at.desc&limit=1000', { method: 'GET' }),
+    asOwner('demo_requests?select=id,email,created_at&order=created_at.desc&limit=1000', { method: 'GET' }),
+    asOwner('demo_request_emails?select=demo_request_id,provider_message_id&provider_message_id=not.is.null&order=created_at.desc&limit=1000', { method: 'GET' }),
   ]);
   if (!requests.length) return { saved: 0 };
   const sentIds = new Map(sent.map(row => [row.provider_message_id, row.demo_request_id]));
@@ -106,7 +112,7 @@ export async function checkDemoInbox({ force = false } = {}) {
         }) || [];
         if (!row) continue;
         saved += 1;
-        await rest(`demo_requests?id=eq.${encodeURIComponent(match.requestId)}`, {
+        await asOwner(`demo_requests?id=eq.${encodeURIComponent(match.requestId)}`, {
           method: 'PATCH', headers: { Prefer: 'return=representation' },
           body: JSON.stringify({ replied_at: createdAt, reply_unseen: true }),
         });
