@@ -76,7 +76,7 @@ const thriftStores = [
   { id: 't17', area: 'burlington', name: "Value Village – Fairview", address: "2340 Fairview St, L7R 2E3", phone: "905-631-6990", url: "https://stores.savers.com/on/burlington/valuevillage-thrift-store-2061.html", why: "Large chain thrift store." },
   { id: 't18', area: 'burlington', name: "Value Village – Appleby", address: "2030 Appleby Line, L7L 6M6", phone: "289-812-0247", url: "https://stores.savers.com/on/burlington/valuevillage-thrift-store-2144.html", why: "Large chain thrift store." },
   { id: 't19', area: 'burlington', name: "Salvation Army Thrift Store – Burlington", address: "3245 Fairview St, L7N 3L1", phone: "905-633-8762", url: "https://halton.cioc.ca/record/BTN0291", why: "Charity thrift store." },
-  { id: 't20', area: 'burlington', name: "Mission Thrift Store – Burlington", address: "2421 New St, L7R 1K1", phone: "905-631-1199", url: "https://halton.cioc.ca/record/BTN3932", why: "Charity store." },
+  { id: 't20', area: 'burlington', name: "Mission Thrift Store – Burlington", address: "3305 Fairview St, Unit 3, L7N 3N9", phone: "905-631-1199", url: "https://missionthriftstore.com/stores/burlington-store-burlington/", why: "Charity store run by volunteers. Listed as open Mon–Fri 10–8, Sat 10–5." },
 ].map(store => ({
   ...store,
   badge: 'Thrift',
