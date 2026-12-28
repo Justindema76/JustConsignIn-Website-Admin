@@ -54,6 +54,40 @@ const shops = [
   { id: 's6', area: 'southwest', name: 'Sharafli Upscale Consignment Boutique', url: 'https://www.facebook.com/Sharafli.Upscale.Consignment.Boutique', links: [{ label: 'Facebook', type: 'facebook', url: 'https://www.facebook.com/Sharafli.Upscale.Consignment.Boutique' }, { label: '226-246-9775', type: 'phone', url: 'tel:+12262469775' }], badge: 'Facebook only', figures: ['Windsor, ON', '1385 Tecumseh Rd E, N8W 1B9', 'Shopify not found'], why: 'An upscale Windsor consignment lead. Use Facebook or phone because no current standalone website was found.' },
 ];
 
+// Places to go and buy stock, not to pitch the app. Addresses checked December 27, 2026, on each store's
+// own page or, for redbook.hpl.ca and halton.cioc.ca links, a public library or community directory.
+const thriftStores = [
+  { id: 't1', area: 'hamilton', name: "Value Village – Fennell", address: "530 Fennell Ave E, L8V 1S9", phone: "905-318-0409", url: "https://stores.savers.com/on/hamilton/valuevillage-thrift-store-2045.html", why: "Large chain thrift store on the Mountain." },
+  { id: 't2', area: 'hamilton', name: "Value Village – Ancaster", address: "120 Portia Dr, Ancaster, L9G 0G1", phone: "289-204-1135", url: "https://stores.savers.com/on/ancaster/valuevillage-thrift-store-2141.html", why: "Large chain thrift store." },
+  { id: 't3', area: 'hamilton', name: "Value Village – Waterdown", address: "40 Clappison Ave, Unit 1, Waterdown, L8B 0Y2", phone: "905-689-0565", url: "https://stores.savers.com/on/waterdown/valuevillage-thrift-store-2117.html", why: "Large chain thrift store." },
+  { id: 't4', area: 'hamilton', name: "Talize", address: "1400 Upper James St, L9B 1K3", phone: "905-318-2376", url: "https://talize.com/stores/hamilton/", why: "Large chain thrift store. Listed as open Mon–Sat 9–9, Sun 10–7." },
+  { id: 't5', area: 'hamilton', name: "Mission Thrift Store – Hamilton", address: "601 Upper Gage Ave, L8V 4J7", phone: "905-383-0004", url: "https://missionthriftstore.com/stores/hamilton-store-hamilton/", why: "Charity store run by volunteers." },
+  { id: 't6', area: 'hamilton', name: "Mission Thrift Store – Dundas", address: "33 King St E, Dundas, L9H 1B7", phone: "905-627-2412", url: "https://missionthriftstore.com/stores/dundas-store-dundas/", why: "Charity store run by volunteers." },
+  { id: 't7', area: 'hamilton', name: "Salvation Army Thrift Store – Downtown", address: "250 King St E, L8N 1B7", phone: "905-526-0131", url: "https://redbook.hpl.ca/node/12006", why: "Charity thrift store." },
+  { id: 't8', area: 'hamilton', name: "Salvation Army Thrift Store – Mountain", address: "1151 Upper James St, L9C 3B2", phone: "905-388-6876", url: "https://redbook.hpl.ca/node/12016", why: "Charity thrift store." },
+  { id: 't9', area: 'hamilton', name: "Salvation Army Thrift Store – Stoney Creek", address: "2500 Barton St E, L8E 4A2", phone: "905-578-1561", url: "https://redbook.hpl.ca/node/39401", why: "Charity thrift store. Listed as open Mon–Sat 10–8, closed Sunday." },
+  { id: 't10', area: 'hamilton', name: "St. Vincent de Paul – Parkdale", address: "200 Parkdale Ave N, L8H 5X2", phone: "905-549-3902", url: "https://ssvphamiltonpc.org/store/", why: "Charity store. Listed as open Tue–Fri 10–4:30, Sat 10–4." },
+  { id: 't11', area: 'hamilton', name: "St. Vincent de Paul – Barton", address: "429 Barton St E, L8L 2Y5", phone: "905-522-7045", url: "https://www.ssvp429barton.ca/", why: "Charity store. Listed as open Wed–Sat 10–4." },
+  { id: 't12', area: 'hamilton', name: "The Giving Closet Thrift Shop", address: "1162 Barton St E, L8H 2V6", phone: "289-389-0717", url: "https://redbook.hpl.ca/node/1691", why: "Run by Crown Point Community Church." },
+  { id: 't13', area: 'hamilton', name: "Drop 'n' Shop", address: "37 Kilbride Rd, L8W 3P2", phone: "905-385-3434", url: "https://redbook.hpl.ca/node/29636", why: "Run by Community Living Hamilton." },
+  { id: 't14', area: 'hamilton', name: "Habitat ReStore – Nash", address: "285 Nash Rd N, Unit 1, L8H 7P4", phone: "905-560-6707", url: "https://habitathamilton.ca/about-the-hamilton-restore/", why: "New and used home-improvement goods. Listed as open Mon–Fri 10–6, Sat 9–5." },
+  { id: 't15', area: 'hamilton', name: "Habitat ReStore – Stone Church", address: "1525 Stone Church Rd E, L8W 3P8", phone: "", url: "https://habitathamilton.ca/about-the-hamilton-restore/", why: "New and used home-improvement goods. Listed as open Mon–Fri 10–6, Sat 9–5." },
+  { id: 't16', area: 'hamilton', name: "Rescued and Restored", address: "248 Freelton Rd, Freelton, L0R 1K0", phone: "289-679-0481", url: "https://redbook.hpl.ca/node/38901", why: "Charity store in rural Hamilton." },
+  { id: 't17', area: 'burlington', name: "Value Village – Fairview", address: "2340 Fairview St, L7R 2E3", phone: "905-631-6990", url: "https://stores.savers.com/on/burlington/valuevillage-thrift-store-2061.html", why: "Large chain thrift store." },
+  { id: 't18', area: 'burlington', name: "Value Village – Appleby", address: "2030 Appleby Line, L7L 6M6", phone: "289-812-0247", url: "https://stores.savers.com/on/burlington/valuevillage-thrift-store-2144.html", why: "Large chain thrift store." },
+  { id: 't19', area: 'burlington', name: "Salvation Army Thrift Store – Burlington", address: "3245 Fairview St, L7N 3L1", phone: "905-633-8762", url: "https://halton.cioc.ca/record/BTN0291", why: "Charity thrift store." },
+  { id: 't20', area: 'burlington', name: "Mission Thrift Store – Burlington", address: "2421 New St, L7R 1K1", phone: "905-631-1199", url: "https://halton.cioc.ca/record/BTN3932", why: "Charity store." },
+].map(store => ({
+  ...store,
+  badge: 'Thrift',
+  badgeTone: 'local',
+  figures: [store.address, store.phone].filter(Boolean),
+  links: [
+    { label: /redbook|cioc/.test(store.url) ? 'Listing' : 'Store page', type: 'website', url: store.url },
+    { label: 'Map', type: 'contact', url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${store.name.split(' – ')[0]}, ${store.address}, ON`)}` },
+  ],
+}));
+
 const templates = [
   {
     title: 'For owner groups — a post, not an ad',
@@ -104,6 +138,8 @@ export default function OutreachMap() {
   const groupCount = groups.filter(group => progress[group.id]).length;
   const shopCount = shops.filter(shop => progress[shop.id]).length;
 
+  const thriftCount = thriftStores.filter(store => progress[store.id]).length;
+
   const toggle = id => setProgress(current => {
     const next = { ...current, [id]: !current[id] };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -117,7 +153,7 @@ export default function OutreachMap() {
   };
 
   const resetProgress = () => {
-    if (!window.confirm('Clear every joined, posted, and contacted checkbox?')) return;
+    if (!window.confirm('Clear every joined, posted, contacted, and visited checkbox?')) return;
     localStorage.removeItem(STORAGE_KEY);
     setProgress({});
   };
@@ -141,7 +177,7 @@ export default function OutreachMap() {
 
     <div className="outreach-areas" role="group" aria-label="Show one area">
       {[{ id: 'all', name: 'All areas' }, ...areas].map(area => <button key={area.id} type="button" className={areaFilter === area.id ? 'on' : ''} aria-pressed={areaFilter === area.id} onClick={() => setAreaFilter(area.id)}>
-        {area.name} <span>{[...groups, ...shops].filter(lead => area.id === 'all' || lead.area === area.id).length}</span>
+        {area.name} <span>{[...groups, ...shops, ...thriftStores].filter(lead => area.id === 'all' || lead.area === area.id).length}</span>
       </button>)}
     </div>
 
@@ -153,6 +189,11 @@ export default function OutreachMap() {
     <section className="outreach-section">
       <div className="outreach-section-head"><div><h2>Shops to contact directly</h2><p>Research the shop first, personalize the message, and approach them as potential beta partners—not as names on a mass-DM list.</p></div><span>{shopCount} / {shops.length} contacted</span></div>
       <AreaSections leads={shops} areaFilter={areaFilter} progress={progress} onToggle={toggle} action="Contacted" noun="shops"/>
+    </section>
+
+    <section className="outreach-section">
+      <div className="outreach-section-head"><div><h2>Thrift stores to visit</h2><p>Places to look for things to buy. Addresses checked December 27, 2026. Call before you go, because hours can change.</p></div><span>{thriftCount} / {thriftStores.length} visited</span></div>
+      <AreaSections leads={thriftStores} areaFilter={areaFilter} progress={progress} onToggle={toggle} action="Visited" noun="thrift stores"/>
     </section>
 
     <section className="outreach-section">
