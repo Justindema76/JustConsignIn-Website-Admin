@@ -38,6 +38,23 @@ export async function sendDemoRequestEmail(accessToken, email) {
   }, accessToken));
 }
 
+export async function checkDemoRequestReplies(accessToken) {
+  return parseResponse(await adminFetch('/api/admin/demo-request-messages', {}, accessToken));
+}
+
+export async function loadDemoRequestMessages(accessToken, requestId, check = false) {
+  const params = new URLSearchParams({ requestId, ...(check ? { check: 'now' } : {}) });
+  return parseResponse(await adminFetch(`/api/admin/demo-request-messages?${params}`, {}, accessToken));
+}
+
+export async function addDemoRequestNote(accessToken, requestId, note) {
+  return parseResponse(await adminFetch('/api/admin/demo-request-messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requestId, note }),
+  }, accessToken));
+}
+
 export async function scheduleDemoRequest(accessToken, schedule) {
   return parseResponse(await adminFetch('/api/admin/demo-request-schedule', {
     method: 'POST',

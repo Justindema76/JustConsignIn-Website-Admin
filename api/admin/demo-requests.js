@@ -2,7 +2,7 @@ import { requireWebsiteOwner } from '../_lib/websiteAdmin.js';
 import { supabaseUserRest } from '../_lib/supabase.js';
 
 const STATUSES = new Set(['new', 'contacted', 'scheduled', 'completed', 'archived']);
-const SELECT = 'id,created_at,updated_at,first_name,last_name,business_name,email,phone,shopify_status,interest,message,source_path,referrer,utm_source,utm_medium,utm_campaign,utm_content,utm_term,status,admin_notes,contacted_at,scheduled_at,scheduled_duration_minutes,scheduled_timezone,scheduled_location,scheduled_notes,metadata';
+const SELECT = 'id,created_at,updated_at,first_name,last_name,business_name,email,phone,shopify_status,interest,message,source_path,referrer,utm_source,utm_medium,utm_campaign,utm_content,utm_term,status,admin_notes,contacted_at,scheduled_at,scheduled_duration_minutes,scheduled_timezone,scheduled_location,scheduled_notes,next_step,follow_up_due,replied_at,reply_unseen,metadata';
 
 function readBody(req) {
   if (!req.body) return {};
@@ -57,6 +57,12 @@ export default async function handler(req, res) {
       if (status === 'contacted' && !body.contactedAt) patch.contacted_at = new Date().toISOString();
     }
     if (Object.prototype.hasOwnProperty.call(body, 'adminNotes')) patch.admin_notes = clean(body.adminNotes, 8000) || null;
+    if (Object.prototype.hasOwnProperty.call(body, 'nextStep')) patch.next_step = clean(body.nextStep, 300) || null;
+    if (Object.prototype.hasOwnProperty.call(body, 'followUpDue')) {
+      const due = clean(body.followUpDue, 10);
+      if (due && (!/^\d{4}-\d{2}-\d{2}$/.test(due) || Number.isNaN(Date.parse(due)))) return res.status(400).json({ error: 'Invalid follow-up date.' });
+      patch.follow_up_due = due || null;
+    }
     if (Object.prototype.hasOwnProperty.call(body, 'scheduledAt')) {
       const scheduledAt = clean(body.scheduledAt, 80);
       if (!scheduledAt) patch.scheduled_at = null;

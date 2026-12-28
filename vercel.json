@@ -21,6 +21,9 @@
   "functions": {
     "api/admin/sunwings/quote-messages.js": {
       "maxDuration": 120
+    },
+    "api/admin/demo-request-messages.js": {
+      "maxDuration": 60
     }
   }
 }

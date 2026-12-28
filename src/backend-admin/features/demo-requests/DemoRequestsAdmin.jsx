@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarClock, Inbox, Mail, Phone, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useAuth } from '../../auth/AdminAuthContext';
-import DemoRequestEmailComposer from './components/DemoRequestEmailComposer';
-import DemoRequestEmailHistory from './components/DemoRequestEmailHistory';
+import DemoRequestConversation from './components/DemoRequestConversation';
 import DemoRequestScheduler from './components/DemoRequestScheduler';
+import { isFollowUpDue } from './conversation';
 import {
+  checkDemoRequestReplies,
   deleteDemoRequest,
   loadDemoRequestEmails,
   loadDemoRequests,
@@ -41,8 +42,9 @@ export default function DemoRequestsAdmin() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [draftStatus, setDraftStatus] = useState('new');
-  const [draftNotes, setDraftNotes] = useState('');
-  const [emailOpen, setEmailOpen] = useState(false);
+  const [draftNext, setDraftNext] = useState('');
+  const [draftDue, setDraftDue] = useState('');
+  const [focusEmail, setFocusEmail] = useState(0);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [emails, setEmails] = useState([]);
   const [emailsLoading, setEmailsLoading] = useState(false);
@@ -64,6 +66,22 @@ export default function DemoRequestsAdmin() {
 
   useEffect(() => { refresh(); }, [refresh]);
 
+  // Look for new replies once the list is up. The list only reloads if there are any.
+  useEffect(() => {
+    if (!accessToken) return;
+    checkDemoRequestReplies(accessToken)
+      .then(({ inbox }) => { if (inbox?.saved) return loadDemoRequests(accessToken).then(setRequests); return null; })
+      .catch(() => {});
+  }, [accessToken]);
+
+  const refreshQuietly = useCallback(() => {
+    loadDemoRequests(accessToken).then(setRequests).catch(() => {});
+  }, [accessToken]);
+
+  const markRepliesSeen = useCallback(id => {
+    setRequests(rows => rows.some(row => row.id === id && row.reply_unseen) ? rows.map(row => row.id === id ? { ...row, reply_unseen: false } : row) : rows);
+  }, []);
+
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return requests.filter(request => {
@@ -84,11 +102,15 @@ export default function DemoRequestsAdmin() {
     }
     setSelectedId(selected.id);
     setDraftStatus(selected.status || 'new');
-    setDraftNotes(selected.admin_notes || '');
+    setDraftNext(selected.next_step || '');
+    setDraftDue(selected.follow_up_due || '');
+  }, [selected?.id, selected?.status, selected?.next_step, selected?.follow_up_due]);
+
+  useEffect(() => {
     setSuccess('');
-    setEmailOpen(false);
     setScheduleOpen(false);
-  }, [selected?.id, selected?.status, selected?.admin_notes]);
+    setFocusEmail(0);
+  }, [selected?.id]);
 
   const refreshEmails = useCallback(async requestId => {
     if (!accessToken || !requestId) {
@@ -111,6 +133,9 @@ export default function DemoRequestsAdmin() {
     else setEmails([]);
   }, [selected?.id, refreshEmails]);
 
+  // Never show one person's emails under another while the next set loads.
+  const requestEmails = useMemo(() => emails.filter(email => email.demo_request_id === selected?.id), [emails, selected?.id]);
+
   const counts = useMemo(() => ({
     total: requests.length,
     new: requests.filter(request => request.status === 'new').length,
@@ -127,10 +152,11 @@ export default function DemoRequestsAdmin() {
       const updated = await updateDemoRequest(accessToken, {
         id: selected.id,
         status: draftStatus,
-        adminNotes: draftNotes,
+        nextStep: draftNext,
+        followUpDue: draftDue,
       });
       setRequests(rows => rows.map(row => row.id === updated.id ? updated : row));
-      setSuccess('Demo request updated.');
+      setSuccess('Follow-up saved.');
     } catch (err) {
       setError(err.message || 'Unable to save demo request.');
     } finally {
@@ -144,7 +170,6 @@ export default function DemoRequestsAdmin() {
       setRequests(rows => rows.map(row => row.id === selected.id ? { ...row, ...payload.request } : row));
       setDraftStatus(payload.request.status || draftStatus);
     }
-    setEmailOpen(false);
     setSuccess(`Email sent to ${selected?.email || 'customer'}.`);
   };
 
@@ -167,7 +192,7 @@ export default function DemoRequestsAdmin() {
   const remove = async () => {
     if (!selected || !accessToken || deleting) return;
     const label = selected.business_name || `${selected.first_name || ''} ${selected.last_name || ''}`.trim() || 'this request';
-    const confirmed = window.confirm(`Permanently delete ${label}?\n\nThis also deletes the email history attached to this demo request. This cannot be undone.`);
+    const confirmed = window.confirm(`Permanently delete ${label}?\n\nThis also deletes the emails, replies and notes saved on this demo request. This cannot be undone.`);
     if (!confirmed) return;
 
     setDeleting(true);
@@ -179,7 +204,6 @@ export default function DemoRequestsAdmin() {
       setRequests(remaining);
       setSelectedId(remaining[0]?.id || '');
       setEmails([]);
-      setEmailOpen(false);
       setScheduleOpen(false);
       setSuccess('Demo request deleted.');
     } catch (err) {
@@ -224,9 +248,10 @@ export default function DemoRequestsAdmin() {
           <div className="demo-request-row-main">
             <strong>{request.business_name}</strong>
             <span>{request.first_name} {request.last_name}</span>
-            <small>{request.email}</small>
+            <small>{request.next_step ? `Next: ${request.next_step}` : request.email}</small>
           </div>
           <div className="demo-request-row-meta">
+            {request.reply_unseen ? <span className="demo-request-flag reply">Replied</span> : isFollowUpDue(request) && <span className="demo-request-flag due">Follow-up due</span>}
             <span className={`demo-request-status ${request.status || 'new'}`}>{statusLabel(request.status)}</span>
             <small>{formatDate(request.created_at)}</small>
           </div>
@@ -241,13 +266,12 @@ export default function DemoRequestsAdmin() {
           </div>
 
           <div className="demo-request-contact-actions">
-            <button className="site-admin-btn" type="button" onClick={() => { setEmailOpen(open => !open); setScheduleOpen(false); }}><Mail size={14}/> {emailOpen ? 'Close Email' : `Email ${selected.first_name || 'Customer'}`}</button>
-            <button className="site-admin-btn secondary" type="button" onClick={() => { setScheduleOpen(open => !open); setEmailOpen(false); }}><CalendarClock size={14}/> {scheduleOpen ? 'Close Schedule' : selected.scheduled_at ? 'Reschedule Demo' : 'Schedule Demo'}</button>
+            <button className="site-admin-btn" type="button" onClick={() => { setFocusEmail(count => count + 1); setScheduleOpen(false); }}><Mail size={14}/> Email {selected.first_name || 'Customer'}</button>
+            <button className="site-admin-btn secondary" type="button" onClick={() => { setScheduleOpen(open => !open); }}><CalendarClock size={14}/> {scheduleOpen ? 'Close Schedule' : selected.scheduled_at ? 'Reschedule Demo' : 'Schedule Demo'}</button>
             {selected.phone && <a className="site-admin-btn secondary" href={`tel:${selected.phone}`}><Phone size={14}/> Call</a>}
             <button className="site-admin-btn danger demo-request-delete" type="button" onClick={remove} disabled={deleting}><Trash2 size={14}/> {deleting ? 'Deleting…' : 'Delete'}</button>
           </div>
 
-          {emailOpen && <DemoRequestEmailComposer request={selected} accessToken={accessToken} onCancel={() => setEmailOpen(false)} onSent={handleEmailSent} />}
           {scheduleOpen && <DemoRequestScheduler request={selected} accessToken={accessToken} onCancel={() => setScheduleOpen(false)} onScheduled={handleScheduled} />}
 
           {selected.scheduled_at && <div className="demo-request-schedule-summary">
@@ -258,24 +282,29 @@ export default function DemoRequestsAdmin() {
             {selected.scheduled_notes && <span>Customer note: {selected.scheduled_notes}</span>}
           </div>}
 
+          <DemoRequestConversation key={selected.id} request={selected} accessToken={accessToken} emails={requestEmails} emailsLoading={emailsLoading} focusEmail={focusEmail} onEmailSent={handleEmailSent} onRepliesSeen={markRepliesSeen} onRepliesFound={refreshQuietly} />
+
+          <section className="demo-follow-up">
+            <h3>Follow-up</h3>
+            <div className="demo-follow-up-fields">
+              <label>Status<select value={draftStatus} onChange={event => setDraftStatus(event.target.value)}>{STATUS_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+              <label>Next step<input value={draftNext} maxLength="300" onChange={event => setDraftNext(event.target.value)} placeholder="Call, send demo times…" /></label>
+              <label>Due<input type="date" value={draftDue} onChange={event => setDraftDue(event.target.value)} /></label>
+              <button className="site-admin-btn" type="button" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+            </div>
+          </section>
+
+          <section className="demo-request-info"><h3>Request details</h3>
           <dl className="demo-request-details">
             <div><dt>Email</dt><dd>{selected.email}</dd></div>
             <div><dt>Phone</dt><dd>{selected.phone || '—'}</dd></div>
             <div><dt>Submitted</dt><dd>{formatDate(selected.created_at)}</dd></div>
             <div><dt>Shopify</dt><dd>{selected.shopify_status || '—'}</dd></div>
             <div className="wide"><dt>What they want to see</dt><dd>{selected.interest || '—'}</dd></div>
-            <div className="wide"><dt>Message</dt><dd>{selected.message || 'No additional message.'}</dd></div>
             <div><dt>Source page</dt><dd>{selected.source_path || '—'}</dd></div>
             <div><dt>Campaign</dt><dd>{selected.utm_campaign || selected.utm_source || 'Direct / unknown'}</dd></div>
           </dl>
-
-          <div className="demo-request-workflow">
-            <label>Status<select value={draftStatus} onChange={event => setDraftStatus(event.target.value)}>{STATUS_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-            <label className="wide">Admin notes<textarea rows="5" value={draftNotes} onChange={event => setDraftNotes(event.target.value)} placeholder="Follow-up notes, demo details, next steps…" /></label>
-            <div className="wide demo-request-save"><button className="site-admin-btn" type="button" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save Request'}</button></div>
-          </div>
-
-          <DemoRequestEmailHistory emails={emails} loading={emailsLoading} />
+          </section>
         </>}
       </section>
     </div>}
