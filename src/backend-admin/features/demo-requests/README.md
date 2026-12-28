@@ -26,6 +26,7 @@ The email history is attached to the demo request record; it is not a file attac
 ## Structure
 
 - `DemoRequestsAdmin.jsx` — inbox, lead details, workflow and feature composition.
+- `demoPage.css` — page layout: request list on top, conversation beside follow-up and details.
 - `components/DemoRequestConversation.jsx` — conversation, email form and notes.
 - `conversation.js` — puts emails, replies and notes in date order; decides what is due.
 - `drafts.js` — keeps unsent emails and notes in this browser until they are sent.

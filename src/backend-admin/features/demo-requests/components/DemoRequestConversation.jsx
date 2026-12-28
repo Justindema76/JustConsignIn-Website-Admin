@@ -24,7 +24,7 @@ function Message({ item }) {
 }
 
 // Mounted fresh for each request, so a half-written email can never move to another person.
-export default function DemoRequestConversation({ request, accessToken, emails, emailsLoading, focusEmail, onEmailSent, onRepliesSeen, onRepliesFound }) {
+export default function DemoRequestConversation({ request, accessToken, emails, emailsLoading, onEmailSent, onRepliesSeen, onRepliesFound }) {
   const first = request.first_name || 'Customer';
   const [kept] = useState(() => loadDraft(request.id));
   const [messages, setMessages] = useState([]);
@@ -37,7 +37,6 @@ export default function DemoRequestConversation({ request, accessToken, emails, 
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const list = useRef(null);
-  const messageBox = useRef(null);
 
   const items = useMemo(() => buildConversation(request, emails, messages), [request, emails, messages]);
   const draft = useMemo(() => emailDraft(request, emails), [request, emails]);
@@ -65,11 +64,6 @@ export default function DemoRequestConversation({ request, accessToken, emails, 
   useEffect(() => { load(false); }, [request.id, request.reply_unseen]);
   useEffect(() => { saveDraft(request.id, { edited, copies, note }); }, [request.id, edited, copies, note]);
   useEffect(() => { if (list.current) list.current.scrollTop = list.current.scrollHeight; }, [items.length]);
-  useEffect(() => {
-    if (!focusEmail) return;
-    setMode('email');
-    window.setTimeout(() => messageBox.current?.focus(), 0);
-  }, [focusEmail]);
 
   const send = async () => {
     setBusy(true);
@@ -122,7 +116,7 @@ export default function DemoRequestConversation({ request, accessToken, emails, 
           <input aria-label="CC" placeholder="CC" value={copies.cc} autoCapitalize="none" onChange={event => setCopies({ ...copies, cc: event.target.value })}/>
           <input aria-label="BCC" placeholder="BCC" value={copies.bcc} autoCapitalize="none" onChange={event => setCopies({ ...copies, bcc: event.target.value })}/>
         </div> : <button type="button" className="demo-chat-link" onClick={() => setCopies({ cc: '', bcc: '' })}>Add CC or BCC</button>}
-        <textarea ref={messageBox} aria-label="Message" rows="10" maxLength="12000" value={email.message} onChange={event => setEdited({ ...email, message: event.target.value })}/>
+        <textarea aria-label="Message" rows="10" maxLength="12000" value={email.message} onChange={event => setEdited({ ...email, message: event.target.value })}/>
         {!unchanged && email.message.trim() && <p className="demo-chat-hint">Not sent yet. Saved in this browser.</p>}
       </> : <textarea aria-label="Note" rows="4" maxLength="8000" value={note} onChange={event => setNote(event.target.value)} placeholder={`Private note. ${first} never sees it. Phone call? Write what was said.`}/>}
       <button className="site-admin-btn demo-chat-send" type="button" onClick={send} disabled={busy || (mode === 'note' ? !note.trim() : unchanged || !email.subject.trim() || !email.message.trim())}>

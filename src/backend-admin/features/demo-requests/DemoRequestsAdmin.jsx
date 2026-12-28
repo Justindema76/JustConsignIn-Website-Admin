@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarClock, Inbox, Mail, Phone, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { CalendarClock, Inbox, Phone, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useAuth } from '../../auth/AdminAuthContext';
 import DemoRequestConversation from './components/DemoRequestConversation';
 import { saveDraft } from './drafts';
 import DemoRequestScheduler from './components/DemoRequestScheduler';
 import { isFollowUpDue } from './conversation';
+import './demoPage.css';
 import {
   checkDemoRequestReplies,
   deleteDemoRequest,
@@ -45,7 +46,6 @@ export default function DemoRequestsAdmin() {
   const [draftStatus, setDraftStatus] = useState('new');
   const [draftNext, setDraftNext] = useState('');
   const [draftDue, setDraftDue] = useState('');
-  const [focusEmail, setFocusEmail] = useState(0);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [emails, setEmails] = useState([]);
   const [emailsLoading, setEmailsLoading] = useState(false);
@@ -110,7 +110,6 @@ export default function DemoRequestsAdmin() {
   useEffect(() => {
     setSuccess('');
     setScheduleOpen(false);
-    setFocusEmail(0);
   }, [selected?.id]);
 
   const refreshEmails = useCallback(async requestId => {
@@ -244,8 +243,8 @@ export default function DemoRequestsAdmin() {
       </select>
     </div>
 
-    {loading && !requests.length ? <div className="site-admin-card site-admin-empty large"><p>Loading demo requests…</p></div> : requests.length === 0 ? <div className="site-admin-card site-admin-empty large"><Inbox size={28}/><h2>No demo requests yet</h2><p>When someone submits the Request a Free Demo form, the request will appear here.</p></div> : <div className="demo-request-admin-grid">
-      <section className="site-admin-card demo-request-list" aria-label="Demo request list">
+    {loading && !requests.length ? <div className="site-admin-card site-admin-empty large"><p>Loading demo requests…</p></div> : requests.length === 0 ? <div className="site-admin-card site-admin-empty large"><Inbox size={28}/><h2>No demo requests yet</h2><p>When someone submits the Request a Free Demo form, the request will appear here.</p></div> : <div className="demo-page">
+      <section className="site-admin-card demo-request-list demo-page-list" aria-label="Demo request list">
         {filtered.length === 0 ? <div className="site-admin-empty">No requests match this filter.</div> : filtered.map(request => <button key={request.id} type="button" className={`demo-request-row${request.id === selected?.id ? ' selected' : ''}`} onClick={() => setSelectedId(request.id)}>
           <div className="demo-request-row-main">
             <strong>{request.business_name}</strong>
@@ -262,16 +261,13 @@ export default function DemoRequestsAdmin() {
 
       <section className="site-admin-card demo-request-detail">
         {!selected ? <div className="site-admin-empty">Choose a request.</div> : <>
-          <div className="demo-request-detail-head">
-            <div><p className="site-admin-eyebrow">{statusLabel(selected.status)}</p><h2>{selected.business_name}</h2><p>{selected.first_name} {selected.last_name}</p></div>
-            <span className={`demo-request-status ${selected.status || 'new'}`}>{statusLabel(selected.status)}</span>
-          </div>
-
-          <div className="demo-request-contact-actions">
-            <button className="site-admin-btn" type="button" onClick={() => { setFocusEmail(count => count + 1); setScheduleOpen(false); }}><Mail size={14}/> Email {selected.first_name || 'Customer'}</button>
-            <button className="site-admin-btn secondary" type="button" onClick={() => { setScheduleOpen(open => !open); }}><CalendarClock size={14}/> {scheduleOpen ? 'Close Schedule' : selected.scheduled_at ? 'Reschedule Demo' : 'Schedule Demo'}</button>
-            {selected.phone && <a className="site-admin-btn secondary" href={`tel:${selected.phone}`}><Phone size={14}/> Call</a>}
-            <button className="site-admin-btn danger demo-request-delete" type="button" onClick={remove} disabled={deleting}><Trash2 size={14}/> {deleting ? 'Deleting…' : 'Delete'}</button>
+          <div className="demo-page-head">
+            <div className="demo-page-who"><h2>{selected.business_name}</h2><span className={`demo-request-status ${selected.status || 'new'}`}>{statusLabel(selected.status)}</span><p>{selected.first_name} {selected.last_name}</p></div>
+            <div className="demo-page-actions">
+              <button className="site-admin-btn secondary" type="button" onClick={() => { setScheduleOpen(open => !open); }}><CalendarClock size={14}/> {scheduleOpen ? 'Close Schedule' : selected.scheduled_at ? 'Reschedule Demo' : 'Schedule Demo'}</button>
+              {selected.phone && <a className="site-admin-btn secondary" href={`tel:${selected.phone}`}><Phone size={14}/> Call</a>}
+              <button className="site-admin-btn danger" type="button" onClick={remove} disabled={deleting}><Trash2 size={14}/> {deleting ? 'Deleting…' : 'Delete'}</button>
+            </div>
           </div>
 
           {scheduleOpen && <DemoRequestScheduler request={selected} accessToken={accessToken} onCancel={() => setScheduleOpen(false)} onScheduled={handleScheduled} />}
@@ -284,8 +280,10 @@ export default function DemoRequestsAdmin() {
             {selected.scheduled_notes && <span>Customer note: {selected.scheduled_notes}</span>}
           </div>}
 
-          <DemoRequestConversation key={selected.id} request={selected} accessToken={accessToken} emails={requestEmails} emailsLoading={emailsLoading} focusEmail={focusEmail} onEmailSent={handleEmailSent} onRepliesSeen={markRepliesSeen} onRepliesFound={refreshQuietly} />
+          <div className="demo-page-cols">
+          <DemoRequestConversation key={selected.id} request={selected} accessToken={accessToken} emails={requestEmails} emailsLoading={emailsLoading} onEmailSent={handleEmailSent} onRepliesSeen={markRepliesSeen} onRepliesFound={refreshQuietly} />
 
+          <aside className="demo-page-side">
           <section className="demo-follow-up">
             <h3>Follow-up</h3>
             <div className="demo-follow-up-fields">
@@ -307,6 +305,8 @@ export default function DemoRequestsAdmin() {
             <div><dt>Campaign</dt><dd>{selected.utm_campaign || selected.utm_source || 'Direct / unknown'}</dd></div>
           </dl>
           </section>
+          </aside>
+          </div>
         </>}
       </section>
     </div>}
