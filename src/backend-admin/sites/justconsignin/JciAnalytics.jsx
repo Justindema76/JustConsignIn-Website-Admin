@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ExternalLink, RefreshCw } from 'lucide-react';
+import { ExternalLink, LogIn, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../auth/AdminAuthContext';
 import { adminFetch, parseJsonResponse } from '../../services/apiClient';
 import { Bars, Kpi, Split, TrafficChart } from '../../features/analytics/SunwingsAnalytics';
@@ -25,7 +25,7 @@ function Off({ part, account, domain }) {
   if (!part || part.connected) return null;
   return <div className="site-admin-note" style={{ margin: '0 0 12px' }}>
     {part.reason}{part.missing?.length ? ` (missing setting: ${part.missing.join(', ')})` : ''}
-    {account && /Search Console/.test(part.reason || '') ? <> In Search Console, open {domain} → Settings → Users and permissions → Add user, and add <b>{account}</b> with “Restricted” access.</> : null}
+    {account && /reader account/.test(part.reason || '') ? <> In Search Console, open {domain} → Settings → Users and permissions → Add user, and add <b>{account}</b> with “Restricted” access.</> : null}
   </div>;
 }
 
@@ -61,6 +61,28 @@ export default function JciAnalytics() {
   }, [accessToken, siteKey, days]);
   useEffect(() => { refresh(); }, [refresh]);
 
+  // Result of "Connect Google" (Google sends the owner back with ?google=connected or ?google=error).
+  const [notice, setNotice] = useState(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('google') === 'connected') return { ok: true, text: 'Google is connected.' };
+    if (q.get('google') === 'error') return { ok: false, text: q.get('message') || 'Google connection failed.' };
+    return null;
+  });
+  useEffect(() => { if (notice) window.history.replaceState(null, '', window.location.pathname); }, [notice]);
+  const [connecting, setConnecting] = useState(false);
+  const connectGoogle = async () => {
+    setConnecting(true);
+    try {
+      const data = await adminFetch(`/api/admin/jci-analytics?site=${siteKey}&connect=1`, {}, accessToken).then(r => parseJsonResponse(r, 'Unable to start Google sign-in.'));
+      if (!data.authUrl) throw new Error(data.error || 'Unable to start Google sign-in.');
+      window.location.assign(data.authUrl);
+    } catch (error) {
+      setNotice({ ok: false, text: error.message });
+      setConnecting(false);
+    }
+  };
+  const needsGoogle = !loading && google?.canConnect && !google?.googleConnected;
+
   const web = google?.web || {};
   const search = google?.search || {};
   const wNow = web.current || {};
@@ -81,9 +103,13 @@ export default function JciAnalytics() {
         <div className="an-periods" role="tablist" aria-label="Period">
           {PERIODS.map(([value, label]) => <button key={value} type="button" className={days === value ? 'on' : ''} onClick={() => setDays(value)}>{label}</button>)}
         </div>
+        {needsGoogle && <button className="site-admin-btn" type="button" onClick={connectGoogle} disabled={connecting}><LogIn size={15}/> {connecting ? 'Opening Google…' : 'Connect Google'}</button>}
         <button className="site-admin-btn secondary" type="button" onClick={refresh} disabled={loading}><RefreshCw size={15}/> {loading ? 'Loading…' : 'Refresh'}</button>
       </div>
     </div>
+
+    {notice && <div className="site-admin-note" style={{ margin: '0 0 12px', borderColor: notice.ok ? GREEN : '#d72c0d' }}>{notice.text}</div>}
+    {needsGoogle && <div className="site-admin-note" style={{ margin: '0 0 12px' }}>Click <b>Connect Google</b> and sign in with the Google account that owns justconsignin.com’s Analytics and Search Console. It only gets read access.</div>}
 
     <div className="an-kpis">
       <Kpi lead label="Website visitors" value={show(web, number(wNow.visitors))} now={wNow.visitors} before={wPrev.visitors} note={web.connected ? `${number(wNow.newVisitors)} new` : 'Google Analytics'}/>

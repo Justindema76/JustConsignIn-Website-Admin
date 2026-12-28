@@ -1,5 +1,6 @@
 import { requireSiteAccess } from '../_lib/websiteAdmin.js';
 import { batch, byRange, googleJson, isoDate, rows } from '../_lib/ga4.js';
+import { connectUrl, connectedToken, oauthReady } from '../_lib/jciGoogle.js';
 
 // JustConsignIn Analytics: website visitors (Google Analytics 4) and Google Search Console numbers for the site picked in the admin (clicks, impressions,
 // ranking, top searches and top pages). Same keyless Google sign-in as the GA4 Analytics pages
@@ -99,7 +100,7 @@ async function search(token, site, days) {
   const seen = (list.siteEntry || []).map(entry => entry.siteUrl);
   const wanted = [`sc-domain:${site.domain}`, `https://${site.domain}/`, `https://www.${site.domain}/`, `http://${site.domain}/`];
   const property = wanted.find(url => seen.includes(url));
-  if (!property) return { connected: false, reason: `The site’s Google reader account can’t see ${site.domain} in Search Console yet.` };
+  if (!property) return { connected: false, reason: `The connected Google account can’t see ${site.domain} in Search Console.` };
 
   const pageFilter = site.page ? [{ filters: [{ dimension: 'page', operator: 'contains', expression: site.page }] }] : undefined;
   const query = (range, body) => fetch(
@@ -142,19 +143,29 @@ export default async function handler(req, res) {
   const user = await requireSiteAccess(req, res, siteKey);
   if (!user) return;
 
+  // "Connect Google": the owner signs in once with their own Google login (read-only).
+  if (req.query?.connect === '1') {
+    if (user.role !== 'owner') return res.status(403).json({ error: 'Only the site owner can connect Google.' });
+    if (!oauthReady()) return res.status(200).json({ error: 'Google sign-in isn’t set up for this site yet.' });
+    const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    return res.status(200).json({ authUrl: connectUrl(`https://${host}`, user.id) });
+  }
+
   const days = [7, 28, 90, 365].includes(Number(req.query?.days)) ? Number(req.query.days) : 28;
   const { values: cfg, missing } = siteConfig(site.env);
-  const account = cfg.serviceAccount;
   const propertyEnv = `${site.env}GA4_PROPERTY_ID`;
   const propertyId = String(process.env[propertyEnv] || '').trim();
-  const base = { domain: site.domain, account, days };
-  if (missing.length) {
-    const off = { connected: false, reason: 'This site’s own Google reader account isn’t set up yet.', missing };
+  let owner = null;
+  try { owner = await connectedToken(); } catch (error) { console.error(`[${siteKey}] connected Google sign-in failed`, error); }
+  const account = owner?.account || cfg.serviceAccount;
+  const base = { domain: site.domain, account, days, canConnect: oauthReady(), googleConnected: Boolean(owner) };
+  if (!owner && missing.length) {
+    const off = { connected: false, reason: 'Google isn’t connected for this site yet.', missing };
     return res.status(200).json({ ...base, web: off, search: off });
   }
 
   try {
-    const token = await searchConsoleToken(req, cfg);
+    const token = owner ? owner.token : await searchConsoleToken(req, cfg);
     const [web, found] = await Promise.all([
       propertyId
         ? visitors(token, propertyId, days, site.page).then(data => ({ connected: true, ...data }), error => failed('Google Analytics', error))
