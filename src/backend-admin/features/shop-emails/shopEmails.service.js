@@ -5,6 +5,10 @@ const call = async (token, method, body) => parseJsonResponse(await adminFetch('
   ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
 }, token), 'Shop Emails request failed');
 
+const replies = async (token, query) => parseJsonResponse(await adminFetch(`/api/admin/shop-email-replies${query}`, { method: 'GET' }, token), 'Unable to load the replies');
+
+export const checkShopReplies = token => replies(token, '');
+export const loadShopReplies = (token, leadId, checkNow = false) => replies(token, `?leadId=${leadId}${checkNow ? '&check=now' : ''}`);
 export const loadShopEmails = token => call(token, 'GET');
 export const saveShop = (token, values) => call(token, 'PATCH', values);
 export const saveShopEmailSettings = (token, settings) => call(token, 'PATCH', { settings });

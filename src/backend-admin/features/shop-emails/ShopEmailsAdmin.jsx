@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, Send } from 'lucide-react';
 import { useAuth } from '../../auth/AdminAuthContext';
-import { loadShopEmails, saveShop, saveShopEmailSettings, sendShopEmail } from './shopEmails.service';
+import ShopReplies from './ShopReplies';
+import { checkShopReplies, loadShopEmails, saveShop, saveShopEmailSettings, sendShopEmail } from './shopEmails.service';
 import './shopEmails.css';
 
 const LABELS = { new: 'No email yet', draft: 'Ready to check', sending: 'Sending', sent: 'Sent', replied: 'Replied', demo: 'Demo booked', won: 'Customer', not_interested: 'Not interested', unsubscribed: 'Unsubscribed' };
@@ -32,6 +33,18 @@ export default function ShopEmailsAdmin() {
   }, [accessToken]);
   useEffect(() => { refresh(); }, [refresh]);
 
+  // Only the shop list changes, so nothing being typed on the page is lost.
+  const [mailChecks, setMailChecks] = useState(0);
+  const refreshQuietly = useCallback(() => loadShopEmails(accessToken).then(data => setLeads(data.leads)).catch(() => {}), [accessToken]);
+  const markSeen = useCallback(id => setLeads(rows => rows.map(row => row.id === id && row.reply_unseen ? { ...row, reply_unseen: false } : row)), []);
+  useEffect(() => {
+    if (!accessToken) return;
+    checkShopReplies(accessToken)
+      .then(({ inbox }) => { if (inbox?.saved || inbox?.savedSent) return refreshQuietly().then(() => setMailChecks(count => count + 1)); return null; })
+      .catch(() => {});
+  }, [accessToken, refreshQuietly]);
+
+  const unseen = leads.filter(lead => lead.reply_unseen).length;
   const shown = leads.filter(lead => FILTERS[filter].includes(lead.status));
   const selected = shown.find(lead => lead.id === selectedId) || shown[0] || null;
   useEffect(() => { setForm(formOf(selected)); }, [selected?.id, selected?.updated_at]);
@@ -78,6 +91,8 @@ export default function ShopEmailsAdmin() {
     {error && <div className="site-admin-alert error" role="alert">{error}</div>}
     {success && <div className="site-admin-alert success" role="status">{success}</div>}
 
+    {unseen > 0 && <div className="site-admin-alert success" role="status">New mail from {leads.filter(lead => lead.reply_unseen).map(lead => lead.name).join(', ')}.</div>}
+
     <form className="site-admin-card shop-email-address" onSubmit={event => { event.preventDefault(); run('address', async () => { const data = await saveShopEmailSettings(accessToken, { mailing_address: address }); setSettings(data.settings); setSuccess('Mailing address saved.'); }); }}>
       <label>Your business mailing address<small>Canadian law requires it at the bottom of every email. A PO box works.</small><input value={address} onChange={event => setAddress(event.target.value)} placeholder="Street or PO box, city, province, postal code"/></label>
       <button className="site-admin-btn" disabled={Boolean(busy) || !address.trim() || address === settings.mailing_address}>Save address</button>
@@ -88,7 +103,7 @@ export default function ShopEmailsAdmin() {
     {busy === 'loading' && !leads.length ? <div className="site-admin-card site-admin-empty large">Loading shops…</div> : !shown.length ? <div className="site-admin-card site-admin-empty large">No shops here.</div> : <div className="demo-request-admin-grid">
       <section className="site-admin-card demo-request-list" aria-label="Shops">{shown.map(lead => <button key={lead.id} type="button" className={`demo-request-row${lead.id === selected?.id ? ' selected' : ''}`} onClick={() => choose(lead.id)}>
         <div className="demo-request-row-main"><strong>{lead.name}</strong><span>{lead.city}</span><small>{lead.email || 'No email address'}</small></div>
-        <div className="demo-request-row-meta"><span className={`shop-email-status ${lead.status}`}>{LABELS[lead.status]}</span></div>
+        <div className="demo-request-row-meta">{lead.reply_unseen && <span className="shop-email-new">New mail</span>}<span className={`shop-email-status ${lead.status}`}>{LABELS[lead.status]}</span></div>
       </button>)}</section>
 
       <section className="site-admin-card demo-request-detail">
@@ -96,6 +111,7 @@ export default function ShopEmailsAdmin() {
         <p>{selected.why}</p>
         {selected.current_tool && <p><strong>Uses now:</strong> {selected.current_tool}</p>}
         {selected.last_error && <div className="site-admin-alert error">Last try failed: {selected.last_error}</div>}
+        {selected.sent_at && <ShopReplies key={selected.id} lead={selected} accessToken={accessToken} mailChecks={mailChecks} onSeen={markSeen} onFound={refreshQuietly}/>}
         <div className="demo-request-workflow">
           {field('email', 'To', { type: 'email', disabled: !canWrite })}
           {field('email_source_url', 'Where the shop publishes this address', { type: 'url', disabled: !canWrite })}

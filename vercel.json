@@ -24,6 +24,9 @@
     },
     "api/admin/demo-request-messages.js": {
       "maxDuration": 60
+    },
+    "api/admin/shop-email-replies.js": {
+      "maxDuration": 60
     }
   }
 }

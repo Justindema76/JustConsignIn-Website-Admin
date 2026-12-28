@@ -14,3 +14,14 @@
 @media(max-width:700px){.shop-email-address{flex-direction:column;align-items:stretch}}
 .shop-emails .demo-request-workflow input,.shop-emails .demo-request-workflow textarea,.shop-email-address input{box-sizing:border-box;font-weight:400}
 .shop-emails .demo-request-workflow textarea{font-size:15px;line-height:1.55}
+.shop-email-new{padding:5px 9px;border-radius:999px;font-size:11px;font-weight:800;background:#14683e;color:#fff;white-space:nowrap}
+.shop-replies{display:grid;gap:12px;margin:18px 0;padding:18px 0;border-top:1px solid #e3e7eb;border-bottom:1px solid #e3e7eb}
+.shop-replies-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.shop-replies-head h3{margin:0;font-size:17px}
+.shop-reply{display:grid;gap:8px;padding:14px 16px;border:1px solid #c5e6d2;border-radius:10px;background:#f1faf4}
+.shop-reply.email_out{border-color:#cfe0f3;background:#f0f6fd}
+.shop-reply.auto{border-color:#d9dee3;background:#f6f7f8}
+.shop-reply header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
+.shop-reply header span,.shop-reply small{font-size:13px;color:#5c6470}
+.shop-reply-subject{margin:0;font-weight:700}
+.shop-reply-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
