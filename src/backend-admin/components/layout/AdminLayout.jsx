@@ -133,7 +133,8 @@ export default function AdminLayout() {
     window.location.assign('/admin');
   };
 
-  const { simpleMenu } = siteConfig;
+  // Partners and editors have no pages on a simpleMenu site, so they get an empty menu.
+  const simpleMenu = siteConfig.simpleMenu && (['partner', 'editor'].includes(user?.role) ? [] : siteConfig.simpleMenu);
   const menuItem = simpleMenuItem(simpleMenu, location.pathname);
   const pageTabs = siteConfig.pageTabs?.some(tab => tab.to === location.pathname) ? siteConfig.pageTabs : null;
   // Pages opened from a menu item get a way back to it. Editors (/blog/:id and so on) already have their own.
