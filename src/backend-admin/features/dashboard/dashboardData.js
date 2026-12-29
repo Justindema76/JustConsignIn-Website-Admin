@@ -1,6 +1,4 @@
 import { loadAdminBlogPosts } from '../blog/blogStore';
-import { loadBetaApplications } from '../beta-applications/betaApplications.service';
-import { loadDemoRequests } from '../demo-requests/demoRequests.service';
 import { loadServiceRequests } from '../service-requests/serviceRequests.service';
 import { loadAdminWorkPosts } from '../work-posts/workPostStore';
 import { loadSunwingsQuotes } from '../../sites/sunwings/sunwingsAdminService';
@@ -58,36 +56,6 @@ async function loadSunwingsDashboard(accessToken) {
         meta: item.move_from && item.move_to ? `${item.move_from} → ${item.move_to}` : (item.service || 'General enquiry'),
         chip: REQUEST_TYPE_LABEL[item.request_type] || 'Contact',
         status: humanizeStatus(item.status),
-        time: timeAgo(item.created_at),
-      })),
-    },
-  };
-}
-
-async function loadJustconsigninDashboard(accessToken) {
-  const [blog, demoRequests, betaApplications] = await Promise.all([
-    loadAdminBlogPosts(accessToken),
-    loadDemoRequests(accessToken),
-    loadBetaApplications(accessToken),
-  ]);
-  const newDemoRequests = demoRequests.filter(item => item.status === 'new').length;
-
-  return {
-    metrics: [
-      { label: 'Blog Posts', value: blog.length, note: `${blog.filter(item => item.status === 'published').length} published, ${blog.filter(item => item.status !== 'published').length} draft` },
-      { label: 'Demo Requests', value: newDemoRequests, note: newDemoRequests ? 'Needs a reply today' : 'All caught up' },
-      { label: 'Beta Partners', value: betaApplications.length, note: `${betaApplications.filter(item => ['active', 'installed'].includes(item.status)).length} active` },
-    ],
-    leads: {
-      title: 'Leads & Growth',
-      copy: 'Demo requests submitted through the JustConsignIn website.',
-      viewAllTo: '/admin/demo-requests',
-      attentionCount: newDemoRequests,
-      items: demoRequests.slice(0, 5).map(item => ({
-        id: item.id,
-        title: item.business_name || [item.first_name, item.last_name].filter(Boolean).join(' ') || 'Unknown',
-        meta: item.interest || 'Demo request',
-        chip: humanizeStatus(item.status),
         time: timeAgo(item.created_at),
       })),
     },
@@ -185,7 +153,6 @@ export async function loadDashboardData(siteKey, accessToken) {
   if (siteKey === 'shopifystudio') return loadStudioDashboard(accessToken);
   if (siteKey === 'sunwings') return loadSunwingsDashboard(accessToken);
   if (siteKey === 'rentrally') return loadRentrallyDashboard(accessToken);
-  if (siteKey === 'justconsignin') return loadJustconsigninDashboard(accessToken);
   if (siteKey === 'justindematteis') return loadJustindematteisDashboard(accessToken);
   return { metrics: [], leads: null };
 }

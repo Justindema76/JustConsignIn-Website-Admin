@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
+  ChevronLeft,
   ExternalLink,
   Home,
   LogOut,
   Menu,
+  Settings,
   X,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -15,9 +17,16 @@ import { getSiteConfig } from '../../sites/registry';
 import { getSiteIcon } from '../../sites/icons';
 import '../../sites/sunwings/sunwingsTheme.css';
 import '../../sites/shopifystudio/studioTheme.css';
+import '../../sites/justconsignin/jciTheme.css';
 
 function isPathInGroup(pathname, group) {
   return group.items.some(item => pathname === item.to || pathname.startsWith(`${item.to}/`));
+}
+
+// A site with a simpleMenu (JustConsignIn): the menu item the current page belongs to.
+const isUnder = (pathname, base) => pathname === base || pathname.startsWith(`${base}/`);
+function simpleMenuItem(menu, pathname) {
+  return menu?.find(item => (item.to === '/admin' ? pathname === item.to : isUnder(pathname, item.to)) || item.paths.some(path => isUnder(pathname, path)));
 }
 
 // Permanent safety net: this account always gets the full admin, no matter
@@ -124,6 +133,18 @@ export default function AdminLayout() {
     window.location.assign('/admin');
   };
 
+  const { simpleMenu } = siteConfig;
+  const menuItem = simpleMenuItem(simpleMenu, location.pathname);
+  const pageTabs = siteConfig.pageTabs?.some(tab => tab.to === location.pathname) ? siteConfig.pageTabs : null;
+  // Pages opened from a menu item get a way back to it. Editors (/blog/:id and so on) already have their own.
+  const isWide = /\/pages\/[^/]+$|\/global\/(header|footer)$/.test(location.pathname);
+  const backTo = menuItem && !pageTabs && !location.pathname.startsWith('/admin/website/pages/') && location.pathname !== menuItem.to
+    && (menuItem.paths.includes(location.pathname) || location.pathname.startsWith(`${menuItem.to}/`)) ? menuItem : null;
+  const menuLink = item => {
+    const Icon = getSiteIcon(item.icon);
+    return <Link key={item.to} to={item.to} className={item === menuItem ? 'active' : ''} aria-current={item === menuItem ? 'page' : undefined}><Icon size={21}/><span>{item.label}</span></Link>;
+  };
+
   const logout = () => { signOut(); navigate('/'); };
   const toggleGroup = id => setOpenGroups(current => ({ ...current, [id]: !current[id] }));
 
@@ -158,7 +179,7 @@ export default function AdminLayout() {
         <span><strong>{activeSite.name}</strong><small>Website Admin</small></span>
       </Link>
 
-      <nav className="site-admin-nav organized-nav">
+      {simpleMenu ? <nav className="site-admin-nav" aria-label="Main menu">{simpleMenu.map(menuLink)}</nav> : <nav className="site-admin-nav organized-nav">
         <NavLink end to="/admin" className="site-admin-dashboard-link" onClick={() => setMobileNavOpen(false)}>
           <Home size={17}/><span>Dashboard</span>
         </NavLink>
@@ -186,7 +207,7 @@ export default function AdminLayout() {
             </div>
           </section>;
         })}
-      </nav>
+      </nav>}
 
       {siteConfig.showSocialSidebar !== false && <div className="site-admin-sidebar-social">
         <small>Social links</small>
@@ -235,6 +256,8 @@ export default function AdminLayout() {
             </div>
           </div>
 
+          {simpleMenu?.filter(item => item.corner).map(item => <Link key={item.to} to={item.to} className="site-admin-corner-link" aria-label={item.label}><Settings size={21}/></Link>)}
+
           <div className={`site-admin-dd ${openMenu === 'user' ? 'open' : ''}`}>
             <button
               className="site-admin-dd-trigger site-admin-dd-trigger-avatar"
@@ -256,7 +279,12 @@ export default function AdminLayout() {
           </div>
         </div>
       </header>
-      <main className={`site-admin-main ${/\/pages\/[^/]+$|\/global\/(header|footer)$/.test(location.pathname) ? 'site-admin-main-wide' : ''}`}>{(ownerPageBlocked || editorBlocked) ? <section className="site-admin-card" style={{ maxWidth: 560 }}><h1>Not available</h1><p>This page isn’t part of your access. You can work with Quotes and Jobs.</p><Link className="site-admin-btn" to="/admin/sunwings/quotes">Go to Quotes</Link></section> : <Outlet />}</main>
+      <main className={`site-admin-main ${isWide ? 'site-admin-main-wide' : ''}`}>{(ownerPageBlocked || editorBlocked) ? <section className="site-admin-card" style={{ maxWidth: 560 }}><h1>Not available</h1><p>This page isn’t part of your access. You can work with Quotes and Jobs.</p><Link className="site-admin-btn" to="/admin/sunwings/quotes">Go to Quotes</Link></section> : <>
+        {backTo && <Link className="site-admin-back" to={backTo.to}><ChevronLeft size={18}/> {backTo.label}</Link>}
+        {pageTabs && <nav className="site-admin-page-tabs" aria-label={menuItem?.label}>{pageTabs.map(tab => <NavLink key={tab.to} to={tab.to}>{tab.label}</NavLink>)}</nav>}
+        <Outlet />
+      </>}</main>
+      {simpleMenu && <nav className="site-admin-tabbar" aria-label="Main menu">{simpleMenu.filter(item => !item.corner).map(menuLink)}</nav>}
       {siteConfig.mobileTabs ? <nav className="site-admin-tabbar" aria-label="Quick actions">
         {siteConfig.mobileTabs.filter(item => (user?.role === 'partner' ? item.partnerOnly || item.partner : !item.partnerOnly && (isOwnerUser(user) || !item.ownerOnly))).map(item => {
           const Icon = item.icon === 'home' ? Home : getSiteIcon(item.icon);

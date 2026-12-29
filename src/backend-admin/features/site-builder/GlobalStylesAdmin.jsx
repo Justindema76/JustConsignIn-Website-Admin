@@ -197,7 +197,7 @@ export default function GlobalStylesAdmin() {
     <div className="site-admin-page-head">
       <div>
         <p className="site-admin-eyebrow">Website</p>
-        <h1>Global Styles</h1>
+        <h1>{siteKey === 'justconsignin' ? 'Colours and fonts' : 'Global Styles'}</h1>
         <p>Change the site-wide design tokens used by shared blocks instead of editing CSS one block at a time.</p>
       </div>
       <span className="global-styles-page-icon" aria-hidden="true"><Palette size={22}/></span>

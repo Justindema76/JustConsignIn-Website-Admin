@@ -1,0 +1,56 @@
+/* JustConsignIn admin: one short menu (side on computers, bottom on phones) and plain list pages. */
+.site-admin-corner-link,.site-admin-tabbar{display:none}
+.site-justconsignin .site-admin-sidebar .site-admin-nav{margin-top:12px;flex:1;align-content:start;gap:4px!important}
+.site-justconsignin .site-admin-sidebar .site-admin-nav a{min-height:46px!important;font-size:15px!important;gap:12px!important}
+.site-justconsignin .site-admin-header{justify-content:flex-start}
+.site-justconsignin .site-admin-header>.site-admin-header-title:first-of-type{display:none!important}
+.site-justconsignin .site-admin-header-actions{width:100%!important;margin:0!important;justify-content:flex-start!important}
+.site-justconsignin .site-admin-header-actions>.site-admin-dd:last-child{margin-left:auto}
+.site-justconsignin .site-admin-dd-name{display:block;font-size:15px}
+.site-justconsignin .site-admin-dd-trigger{min-height:44px}
+.site-justconsignin .site-admin-dd:first-child .site-admin-dd-panel{right:auto;left:0}
+
+.site-admin-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-10px 0 4px -4px;color:#1f67b2;font-size:15px;font-weight:600;text-decoration:none}
+.site-admin-page-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;max-width:560px;margin-bottom:22px;padding:4px;border-radius:12px;background:#e4e8ed}
+.site-admin-page-tabs a{display:grid;place-items:center;min-height:46px;padding:0 4px;border-radius:9px;color:#5a6675;font-size:15px;font-weight:600;line-height:1.15;text-align:center;text-decoration:none}
+.site-admin-page-tabs a.active{background:#fff;color:#16202c;box-shadow:0 1px 3px rgba(20,35,55,.15)}
+
+.jci-pages{display:grid;gap:24px;max-width:1040px;margin:0 auto;color:#16202c}
+.jci-pages h1{margin:0;font-size:30px;line-height:1.1;letter-spacing:-.02em}
+.jci-pages h2{margin:0;font-size:18px}
+.jci-head p{margin:5px 0 0;color:#5a6675;font-size:15px}
+.jci-two{display:grid;gap:24px}
+.jci-section{display:grid;gap:10px;align-content:start;min-width:0}
+.jci-list{overflow:hidden;border:1px solid #dfe3e8;border-radius:14px;background:#fff}
+.jci-empty{margin:0;padding:22px 16px;color:#5a6675;font-size:15px}
+.jci-row{display:flex;align-items:center;gap:13px;width:100%;min-height:68px;padding:14px;border:0;border-top:1px solid #dfe3e8;background:none;color:inherit;font:inherit;text-align:left;text-decoration:none;cursor:pointer}
+.jci-row:first-child{border-top:0}
+.jci-row:hover{background:#f8fafc}
+.jci-row:focus-visible{outline:3px solid #7db4ea;outline-offset:-3px}
+.jci-row-text{flex:1;min-width:0}
+.jci-row-text strong{display:block;font-size:16px;font-weight:650;overflow-wrap:anywhere}
+.jci-row-text small{display:block;margin-top:1px;color:#5a6675;font-size:14px}
+.jci-row-icon,.jci-row-count{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:11px;background:#e8f1fb;color:#1f67b2}
+.jci-row-count{background:#1f67b2;color:#fff;font-size:19px;font-weight:700}
+.jci-row-count.warn{background:#fff1d6;color:#8a5200}
+.jci-row-go{flex:none;color:#94a0ae}
+.jci-main-btn{justify-self:start;min-height:48px;padding:0 18px;font-size:16px}
+.jci-connect{display:grid;gap:12px;max-width:620px;padding:18px;border:1px solid #f0cf93;border-radius:14px;background:#fff1d6}
+.jci-connect h2,.jci-connect p{margin:0}
+.jci-connect h2{font-size:18px}
+
+@media(min-width:861px){.jci-two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:761px){.site-justconsignin .site-admin-corner-link{display:none!important}.site-justconsignin .site-admin-sidebar .site-admin-nav a:last-child{margin-top:12px}}
+@media(max-width:760px){
+  .site-justconsignin .site-admin-sidebar,.site-justconsignin .site-admin-mobile-menu{display:none!important}
+  .site-justconsignin .site-admin-corner-link{display:grid!important;place-items:center;width:44px;height:44px;margin-left:auto;color:#5a6675}
+  .site-justconsignin .site-admin-header-actions>.site-admin-dd:last-child{margin-left:0}
+  .site-justconsignin .site-admin-main{padding:20px 16px calc(92px + env(safe-area-inset-bottom))!important}
+  .site-justconsignin .site-admin-tabbar{position:fixed;z-index:110;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px 4px max(6px,env(safe-area-inset-bottom));border-top:1px solid #dfe3e8;background:#fff}
+  .site-justconsignin .site-admin-tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;border-radius:10px;color:#5a6675;font-size:13px;text-decoration:none}
+  .site-justconsignin .site-admin-tabbar a.active{color:#1f67b2;font-weight:650}
+  .site-justconsignin .demo-request-stats,.site-justconsignin .site-admin-page-tabs+.site-admin-page-head .site-admin-eyebrow{display:none}
+  .site-justconsignin .beta-partner-link-card{padding:16px}
+  .jci-connect .site-admin-btn{min-height:48px;font-size:16px}
+}
+.jci-quiet-link{margin-top:24px;border:1px solid #dfe3e8}

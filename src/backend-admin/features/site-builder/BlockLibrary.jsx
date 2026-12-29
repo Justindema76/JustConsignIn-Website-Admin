@@ -66,7 +66,7 @@ export default function BlockLibrary() {
     <div className="site-admin-page-head">
       <div>
         <p className="site-admin-eyebrow">Website</p>
-        <h1>Block Library</h1>
+        <h1>{siteKey === 'justconsignin' ? 'Page sections' : 'Block Library'}</h1>
         <p>Design once, reuse everywhere. These are the pre-designed components available in the page builder.</p>
       </div>
       <div className="site-admin-actions"><Link className="site-admin-btn" to={pagesUrl}>Open Pages <ExternalLink size={13}/></Link></div>

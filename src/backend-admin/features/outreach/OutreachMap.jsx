@@ -161,9 +161,9 @@ export default function OutreachMap() {
   return <div className="outreach-page">
     <div className="site-admin-page-head outreach-head">
       <div>
-        <p className="site-admin-eyebrow">Leads & Growth</p>
-        <h1>Facebook Outreach Map</h1>
-        <p>Facebook groups and real consignment shops to approach for JustConsignIn beta testing.</p>
+        <p className="site-admin-eyebrow">Leads</p>
+        <h1>Places to go</h1>
+        <p>Facebook groups to post in, and local shops and thrift stores to visit. Tick them off as you go.</p>
       </div>
       <button className="site-admin-btn secondary" type="button" onClick={resetProgress}><RotateCcw size={15}/> Reset progress</button>
     </div>

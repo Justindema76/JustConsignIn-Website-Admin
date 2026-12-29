@@ -199,7 +199,7 @@ export default function MediaAdmin({ onPick = null, pickTypes = null }) {
 
   return <>
     <div className="site-admin-page-head">
-      <div><p className="site-admin-eyebrow">Assets</p><h1>{onPick ? 'Choose an image' : 'Media'}</h1><p>{onPick ? 'Click a photo, or upload a new one (big photos are shrunk to web size).' : isSunwings ? 'Images and files for the Sunwings website. Big photos are shrunk to web size when you upload them.' : 'Shared Supabase media for blog articles and social campaigns. Store images, MP4 videos and music in one reusable library.'}</p></div>
+      <div><p className="site-admin-eyebrow">Assets</p><h1>{onPick ? 'Choose an image' : siteKey === 'justconsignin' ? 'Photos' : 'Media'}</h1><p>{onPick ? 'Click a photo, or upload a new one (big photos are shrunk to web size).' : isSunwings ? 'Images and files for the Sunwings website. Big photos are shrunk to web size when you upload them.' : siteKey === 'justconsignin' ? 'Every picture, video and song you have uploaded. Use them in your blog and social posts.' : 'Shared Supabase media for blog articles and social campaigns. Store images, MP4 videos and music in one reusable library.'}</p></div>
       <div className="site-admin-actions">{!isSunwings && <Link className="site-admin-btn secondary" to="/admin/social-image"><WandSparkles size={15}/> Image Studio</Link>}<label className="site-admin-btn upload-button"><Upload size={15}/> {uploading ? 'Uploading…' : 'Upload Media'}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,.mp4,audio/mpeg,audio/mp4,audio/wav,audio/x-wav,audio/aac,audio/x-m4a,audio/ogg,.mp3,.m4a,.wav,.aac,.ogg" multiple onChange={upload} disabled={uploading}/></label></div>
     </div>
 

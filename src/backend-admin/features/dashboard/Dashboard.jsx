@@ -7,6 +7,7 @@ import { getSiteIcon } from '../../sites/icons';
 import { loadDashboardData } from './dashboardData';
 import './dashboard.css';
 import SunwingsDashboard from '../../sites/sunwings/SunwingsDashboard';
+import { JciHome } from '../../sites/justconsignin/JciPages';
 
 // Permanent safety net: this account always gets the full admin, no matter
 // what the server-reported role says.
@@ -103,6 +104,7 @@ export default function Dashboard() {
     const { dashboard } = getSiteConfig('sunwings');
     return <SunwingsDashboard quick={dashboard.quick} sections={dashboard.sections}/>;
   }
+  if (getAdminSiteKey() === 'justconsignin') return <JciHome/>;
   return <OwnerDashboard/>;
 }
 

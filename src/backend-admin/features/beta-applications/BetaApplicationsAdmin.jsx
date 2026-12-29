@@ -157,9 +157,9 @@ export default function BetaApplicationsAdmin() {
   return <>
     <div className="site-admin-page-head">
       <div>
-        <p className="site-admin-eyebrow">Founding Partner Program</p>
-        <h1>Beta Partners</h1>
-        <p>Track applications, outreach sources, acceptance, installation and active beta partners.</p>
+        <p className="site-admin-eyebrow">Leads</p>
+        <h1>Beta testers</h1>
+        <p>Shops that sign up to test the app. Send a shop its own invite link, then follow its application here.</p>
       </div>
       <div className="beta-admin-head-actions">
         <a className="site-admin-btn secondary" href={PARTNER_BASE_URL} target="_blank" rel="noreferrer">Open Partner Program <ExternalLink size={14}/></a>

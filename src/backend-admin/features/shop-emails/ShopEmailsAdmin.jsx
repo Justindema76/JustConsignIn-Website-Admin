@@ -85,7 +85,7 @@ export default function ShopEmailsAdmin() {
 
   return <div className="shop-emails">
     <div className="site-admin-page-head">
-      <div><p className="site-admin-eyebrow">Leads</p><h1>Shop Emails</h1><p>Check each email, change anything you like, then send it. Nothing goes out on its own. Limit: {settings.daily_limit || 5} a day.</p></div>
+      <div><p className="site-admin-eyebrow">Leads</p><h1>Shops to email</h1><p>Consignment shops that could use your app. Check each email, then send it. Nothing goes out on its own. Limit: {settings.daily_limit || 5} a day.</p></div>
       <button className="site-admin-btn secondary" type="button" onClick={refresh} disabled={Boolean(busy)}><RefreshCw size={15}/> Refresh</button>
     </div>
     {error && <div className="site-admin-alert error" role="alert">{error}</div>}

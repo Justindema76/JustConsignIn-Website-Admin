@@ -58,6 +58,7 @@ import StudioPageEditor from '../sites/shopifystudio/StudioPageEditor';
 import GalleryAdmin from '../sites/shopifystudio/GalleryAdmin';
 import SiteAnalytics from '../sites/justindematteis/SiteAnalytics';
 import JciAnalytics from '../sites/justconsignin/JciAnalytics';
+import { JciSetup, JciSocial, JciWebsite } from '../sites/justconsignin/JciPages';
 import ArtStoreAdmin from '../sites/shopifystudio/ArtStoreAdmin';
 
 const JUSTIN = ['justindematteis'];
@@ -109,6 +110,10 @@ export default function AdminApp() {
         <Route path="/admin/beta-partners" element={only(JCI, <BetaApplicationsAdmin />)} />
         <Route path="/admin/outreach" element={only(JCI, <OutreachMap />)} />
         <Route path="/admin/shop-emails" element={only(JCI, <ShopEmailsAdmin />)} />
+
+        <Route path="/admin/website" element={only(JCI, <JciWebsite />)} />
+        <Route path="/admin/social-home" element={only(JCI, <JciSocial />)} />
+        <Route path="/admin/setup" element={only(JCI, <JciSetup />)} />
 
         <Route path="/admin/service-requests" element={only(JUSTIN_AND_STUDIO, <ServiceRequestsAdmin key={getAdminSiteKey()} />)} />
         <Route path="/admin/hiring-contacts" element={only(JUSTIN, <HiringContactsAdmin />)} />

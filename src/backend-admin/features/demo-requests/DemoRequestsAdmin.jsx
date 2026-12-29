@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarClock, Inbox, Phone, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { CalendarClock, ChevronRight, Inbox, Phone, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AdminAuthContext';
 import DemoRequestConversation from './components/DemoRequestConversation';
 import { saveDraft } from './drafts';
@@ -220,8 +221,8 @@ export default function DemoRequestsAdmin() {
     <div className="site-admin-page-head">
       <div>
         <p className="site-admin-eyebrow">Leads</p>
-        <h1>Demo Requests</h1>
-        <p>Every Request a Free Demo submission from justconsignin.com appears here.</p>
+        <h1>Asked for a demo</h1>
+        <p>People who filled in the free demo form on justconsignin.com. Reply to them first.</p>
       </div>
       <button className="site-admin-btn secondary" type="button" onClick={refresh} disabled={loading}><RefreshCw size={15}/> Refresh</button>
     </div>
@@ -312,5 +313,6 @@ export default function DemoRequestsAdmin() {
         </>}
       </section>
     </div>}
+    <Link className="jci-list jci-row jci-quiet-link" to="/admin/beta-partners"><span className="jci-row-text"><strong>Beta testers</strong><small>Shops that sign up to test the app</small></span><ChevronRight size={18} className="jci-row-go"/></Link>
   </>;
 }
