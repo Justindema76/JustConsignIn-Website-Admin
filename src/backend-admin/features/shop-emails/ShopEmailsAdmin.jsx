@@ -2,17 +2,19 @@ import { useCallback, useEffect, useState } from 'react';
 import { ChevronLeft, RefreshCw, Send } from 'lucide-react';
 import { useAuth } from '../../auth/AdminAuthContext';
 import { usePhoneDetail } from '../../hooks/usePhoneDetail';
+import ShopList, { OFFERS, usesNow } from './ShopList';
 import ShopReplies from './ShopReplies';
 import { checkShopReplies, loadShopEmails, saveShop, saveShopEmailSettings, sendShopEmail } from './shopEmails.service';
 import './shopEmails.css';
 
-const LABELS = { new: 'No email yet', draft: 'Ready to check', sending: 'Sending', sent: 'Sent', replied: 'Replied', demo: 'Demo booked', won: 'Customer', not_interested: 'Not interested', unsubscribed: 'Unsubscribed' };
-// Written, but there is no published address to send it to yet.
-const labelOf = lead => lead.status === 'new' && lead.draft_body ? 'Needs an address' : LABELS[lead.status];
+const LABELS = { new: 'No email yet', draft: 'Ready to send', sending: 'Sending', sent: 'Sent', replied: 'Replied', demo: 'Demo booked', won: 'Customer', not_interested: 'Not interested', unsubscribed: 'Unsubscribed' };
+// Written, but not ready: no published address yet, or something to check first (see its notes).
+const labelOf = lead => lead.status === 'new' && lead.draft_body ? (lead.email ? 'Check first' : 'Needs an email address') : LABELS[lead.status];
 const FILTERS = { todo: ['new', 'draft', 'sending'], sent: ['sent', 'replied', 'demo', 'won'], closed: ['not_interested', 'unsubscribed'] };
 const EDIT_FIELDS = ['email', 'email_source_url', 'draft_subject', 'draft_body', 'admin_notes'];
 const formOf = lead => Object.fromEntries(EDIT_FIELDS.map(key => [key, lead?.[key] || '']));
 const host = url => { try { return new URL(url).host.replace(/^www\./, ''); } catch { return url; } };
+const day = value => new Date(value).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
 
 export default function ShopEmailsAdmin() {
   const { accessToken } = useAuth();
@@ -20,16 +22,15 @@ export default function ShopEmailsAdmin() {
   const [settings, setSettings] = useState({});
   const [address, setAddress] = useState('');
   const [filter, setFilter] = useState('todo');
-  const [selectedId, setSelectedId] = useState('');
   const [form, setForm] = useState({});
   const [busy, setBusy] = useState('loading');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const { phone, openId, linkedId, open, close } = usePhoneDetail();
-  // Opened from a link: show that shop, on the tab it sits in.
-  const show = lead => { setFilter(Object.keys(FILTERS).find(key => FILTERS[key].includes(lead.status)) || 'todo'); setSelectedId(lead.id); };
+  const { openId, open, close } = usePhoneDetail({ always: true });
+  // Going back from a shop lands on the tab it sits in.
+  const show = lead => setFilter(Object.keys(FILTERS).find(key => FILTERS[key].includes(lead.status)) || 'todo');
   const hasLeads = leads.length > 0;
-  useEffect(() => { const lead = leads.find(row => row.id === linkedId); if (lead) show(lead); }, [hasLeads, linkedId]);
+  useEffect(() => { const lead = leads.find(row => row.id === openId); if (lead) show(lead); }, [hasLeads, openId]);
 
   const refresh = useCallback(async () => {
     if (!accessToken) return;
@@ -56,7 +57,9 @@ export default function ShopEmailsAdmin() {
   }, [accessToken, refreshQuietly]);
 
   const shown = leads.filter(lead => FILTERS[filter].includes(lead.status));
-  const selected = phone ? leads.find(lead => lead.id === openId) || null : shown.find(lead => lead.id === selectedId) || shown[0] || null;
+  const selected = leads.find(lead => lead.id === openId) || null;
+  const sentToday = leads.filter(lead => lead.sent_at && day(lead.sent_at) === day(Date.now())).length;
+  const limit = settings.daily_limit || 5;
   useEffect(() => { setForm(formOf(selected)); }, [selected?.id, selected?.updated_at]);
 
   const dirty = selected && EDIT_FIELDS.some(key => (form[key] || '') !== (selected[key] || ''));
@@ -70,12 +73,7 @@ export default function ShopEmailsAdmin() {
   const replace = lead => setLeads(rows => rows.map(row => row.id === lead.id ? { ...row, ...lead } : row));
   const run = async (name, work) => {
     setBusy(name); setError(''); setSuccess('');
-    try { await work(); } catch (err) { setError(err.message); } finally { setBusy(''); if (phone) window.scrollTo(0, 0); }
-  };
-  const choose = id => {
-    if (dirty && !window.confirm('Leave without saving your changes?')) return;
-    setSelectedId(id);
-    open(id);
+    try { await work(); } catch (err) { setError(err.message); } finally { setBusy(''); window.scrollTo(0, 0); }
   };
   const backToList = () => { if (!dirty || window.confirm('Leave without saving your changes?')) close(); };
   const save = async () => {
@@ -91,15 +89,21 @@ export default function ShopEmailsAdmin() {
       const result = await sendShopEmail(accessToken, lead);
       replace({ id: lead.id, status: 'sent', sent_at: result.sentAt, last_error: null });
       setSuccess(`Sent to ${lead.name}.`);
-      if (phone) close();
+      close();
     } catch (err) { await refresh(); throw err; }
   });
   const field = (key, label, props = {}) => <label className="wide">{label}<input value={form[key] || ''} disabled={locked} onChange={event => setForm({ ...form, [key]: event.target.value })} {...props}/></label>;
 
   const detail = selected && <section className="site-admin-card demo-request-detail">
-        <div className="demo-request-detail-head"><div><h2>{selected.name}</h2><p>{selected.city} · <a href={selected.website} target="_blank" rel="noreferrer">{host(selected.website)}</a></p></div><span className={`shop-email-status ${selected.status}`}>{labelOf(selected)}</span></div>
-        <p>{selected.why}</p>
-        {selected.current_tool && <p><strong>Uses now:</strong> {selected.current_tool}</p>}
+        <div className="demo-request-detail-head"><div><h2>{selected.name}</h2><p>{selected.city}{selected.nearby ? ' · Near you' : ''}</p></div><span className={`shop-email-status ${selected.status}`}>{labelOf(selected)}</span></div>
+        <dl className="shop-facts">
+          <div className="wide"><dt>What I found</dt><dd>{selected.why}</dd></div>
+          <div><dt>Offer them</dt><dd>{OFFERS[selected.offer]?.label}</dd></div>
+          <div><dt>They sell</dt><dd>{selected.sells || 'Not known yet'}</dd></div>
+          <div><dt>They use now</dt><dd>{usesNow(selected).join(', ')}</dd></div>
+          <div><dt>Other ways to reach them</dt><dd>{selected.reach || 'None found yet'}</dd></div>
+          {selected.website && <div className="wide"><dt>Website</dt><dd><a href={selected.website} target="_blank" rel="noreferrer">{host(selected.website)}</a></dd></div>}
+        </dl>
         {selected.last_error && <div className="site-admin-alert error">Last try failed: {selected.last_error}</div>}
         {selected.sent_at && <ShopReplies key={selected.id} lead={selected} accessToken={accessToken} mailChecks={mailChecks} onSeen={markSeen} onFound={refreshQuietly}/>}
         <div className="demo-request-workflow">
@@ -115,7 +119,7 @@ export default function ShopEmailsAdmin() {
           <div className="wide demo-request-save shop-email-actions">
             {canWrite && <button className="site-admin-btn" type="button" onClick={send} disabled={Boolean(busy) || Boolean(missing)}><Send size={14}/> {busy === 'send' ? 'Sending…' : 'Approve and send'}</button>}
             <button className="site-admin-btn secondary" type="button" onClick={() => run('save', async () => { await save(); setSuccess('Saved.'); })} disabled={Boolean(busy) || !dirty || locked}>Save changes</button>
-            {canWrite && <button className="site-admin-btn secondary" type="button" disabled={Boolean(busy)} onClick={() => run('save', async () => { const { lead } = await saveShop(accessToken, { id: selected.id, status: 'not_interested' }); replace(lead); if (phone) close(); })}>Skip this shop</button>}
+            {canWrite && <button className="site-admin-btn secondary" type="button" disabled={Boolean(busy)} onClick={() => run('save', async () => { const { lead } = await saveShop(accessToken, { id: selected.id, status: 'not_interested' }); replace(lead); close(); })}>Skip this shop</button>}
           </div>
         </div>
       </section>;
@@ -125,29 +129,22 @@ export default function ShopEmailsAdmin() {
       <button className="site-admin-btn" disabled={Boolean(busy) || !address.trim() || address === settings.mailing_address}>Save address</button>
     </form>;
 
-  return <div className={`shop-emails${phone && selected ? ' phone-detail' : ''}`}>
+  return <div className={`shop-emails${selected ? ' phone-detail' : ''}`}>
     <div className="site-admin-page-head">
-      <div><p className="site-admin-eyebrow">Leads</p><h1>Shops to email</h1><p>Consignment shops that could use your app. Check each email, then send it. Nothing goes out on its own. Limit: {settings.daily_limit || 5} a day.</p></div>
+      <div><p className="site-admin-eyebrow">Leads</p><h1>Shops to email</h1><p>Click a shop to read its email and send it. Nothing goes out on its own.</p></div>
       <button className="site-admin-btn secondary" type="button" onClick={refresh} disabled={Boolean(busy)}><RefreshCw size={15}/> Refresh</button>
     </div>
     {error && <div className="site-admin-alert error" role="alert">{error}</div>}
     {success && <div className="site-admin-alert success" role="status">{success}</div>}
 
-    {leads.filter(lead => lead.reply_unseen && lead.id !== openId).map(lead => <button key={lead.id} type="button" className="site-admin-alert success shop-new-mail" onClick={() => { if (dirty && !window.confirm('Leave without saving your changes?')) return; show(lead); open(lead.id); }}>{lead.replied_at ? 'Reply' : 'Automatic reply'} from {lead.name}. Tap to read it.</button>)}
+    {leads.filter(lead => lead.reply_unseen && lead.id !== openId).map(lead => <button key={lead.id} type="button" className="site-admin-alert success shop-new-mail" onClick={() => { if (dirty && !window.confirm('Leave without saving your changes?')) return; open(lead.id); }}>{lead.replied_at ? 'Reply' : 'Automatic reply'} from {lead.name}. Open it to read.</button>)}
 
-    {!selected || !phone ? <>
+    {!selected ? <>
     {!settings.mailing_address && busy !== 'loading' && addressForm}
 
-    <div className="shop-email-filters">{[['todo', 'To do'], ['sent', 'Sent'], ['closed', 'Closed']].map(([key, label]) => <button key={key} type="button" aria-pressed={filter === key} className={`site-admin-btn ${filter === key ? '' : 'secondary'}`} onClick={() => setFilter(key)}>{label} ({leads.filter(lead => FILTERS[key].includes(lead.status)).length})</button>)}</div>
+    <div className="shop-email-filters">{[['todo', 'To do'], ['sent', 'Sent'], ['closed', 'Closed']].map(([key, label]) => <button key={key} type="button" aria-pressed={filter === key} className={`site-admin-btn ${filter === key ? '' : 'secondary'}`} onClick={() => setFilter(key)}>{label} ({leads.filter(lead => FILTERS[key].includes(lead.status)).length})</button>)}{leads.length > 0 && <span className="shop-email-left">{sentToday} sent today, {Math.max(0, limit - sentToday)} left</span>}</div>
 
-    {busy === 'loading' && !leads.length ? <div className="site-admin-card site-admin-empty large">Loading shops…</div> : !shown.length ? <div className="site-admin-card site-admin-empty large">No shops here.</div> : <div className="demo-request-admin-grid">
-      <section className="site-admin-card demo-request-list" aria-label="Shops">{shown.map(lead => <button key={lead.id} type="button" className={`demo-request-row${lead.id === selected?.id ? ' selected' : ''}`} onClick={() => choose(lead.id)}>
-        <div className="demo-request-row-main"><strong>{lead.name}</strong><span>{lead.city}</span><small>{lead.email || 'No email address'}</small></div>
-        <div className="demo-request-row-meta">{lead.reply_unseen && <span className="shop-email-new">New mail</span>}<span className={`shop-email-status ${lead.status}`}>{labelOf(lead)}</span></div>
-      </button>)}</section>
-
-      {!phone && detail}
-    </div>}
+    {busy === 'loading' && !leads.length ? <div className="site-admin-card site-admin-empty large">Loading shops…</div> : !shown.length ? <div className="site-admin-card site-admin-empty large">No shops here.</div> : <ShopList leads={shown} grouped={filter === 'todo'} labelOf={labelOf} onOpen={open}/>}
     {settings.mailing_address && addressForm}
     </> : <><button className="site-admin-back" type="button" onClick={backToList}><ChevronLeft size={18}/> All shops</button>{detail}</>}
   </div>;

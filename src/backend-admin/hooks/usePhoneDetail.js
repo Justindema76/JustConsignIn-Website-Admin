@@ -3,15 +3,17 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 
 // On a phone, a list and the thing you picked are two screens, not one long page.
 // The open item lives in the address (?open=id), so the phone's own Back button works too.
-export function usePhoneDetail() {
-  const [phone, setPhone] = useState(() => window.matchMedia('(max-width:760px)').matches);
+// `always`: a page whose list and detail are two screens on a computer too.
+export function usePhoneDetail({ always = false } = {}) {
+  const [small, setSmall] = useState(() => window.matchMedia('(max-width:760px)').matches);
+  const phone = always || small;
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const linkedId = params.get('open') || '';
   const openId = phone ? linkedId : '';
   useEffect(() => {
     const query = window.matchMedia('(max-width:760px)');
-    const update = () => setPhone(query.matches);
+    const update = () => setSmall(query.matches);
     query.addEventListener('change', update);
     return () => query.removeEventListener('change', update);
   }, []);

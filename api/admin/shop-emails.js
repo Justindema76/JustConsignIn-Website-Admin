@@ -1,7 +1,7 @@
 import { requireWebsiteOwner } from '../_lib/websiteAdmin.js';
 import { supabaseAnon, supabaseUrl, supabaseUserRest } from '../_lib/supabase.js';
 
-const LEAD_SELECT = 'id,legacy_key,name,website,city,email,email_source_url,email_checked_at,on_shopify,current_tool,why,score,status,draft_subject,draft_body,sent_at,last_error,admin_notes,unsubscribed_at,updated_at,replied_at,reply_unseen';
+const LEAD_SELECT = 'id,legacy_key,name,website,city,email,email_source_url,email_checked_at,on_shopify,current_tool,why,offer,sells,reach,nearby,score,status,draft_subject,draft_body,sent_at,last_error,admin_notes,unsubscribed_at,updated_at,replied_at,reply_unseen';
 const EDITABLE_STATUSES = new Set(['new', 'draft', 'sent', 'replied', 'demo', 'won', 'not_interested']);
 const clean = (value, max = 4000) => String(value ?? '').trim().slice(0, max);
 const validUuid = value => /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
