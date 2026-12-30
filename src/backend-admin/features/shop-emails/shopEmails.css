@@ -124,3 +124,8 @@ button.shop-line:hover{background:#f6f9fc}
   .shop-areas button{flex:none}
   .shop-facts{grid-template-columns:1fr 1fr}
 }
+.shop-reply-box{display:grid;gap:12px}
+.shop-reply-box label{display:grid;gap:6px;color:#3d4348;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.shop-reply-box textarea{box-sizing:border-box;width:100%;padding:10px 12px;border:1px solid #c9ced4;border-radius:8px;font:inherit;font-size:16px;font-weight:400;line-height:1.55;color:#202223;resize:vertical}
+.shop-reply-box textarea:focus{outline:3px solid #eaf2fb;border-color:#1f67b2}
+@media(max-width:760px){.shop-reply-box .site-admin-btn{width:100%;min-height:46px}}

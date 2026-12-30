@@ -1,6 +1,7 @@
 // Reads the JustConsignIn mailbox for Demo Requests and Shop Emails, using the login saved in
 // Settings › Email. Looks at names and subject lines first and opens only emails that match a record.
-// Never marks mail as read, moves it or deletes it.
+// Never marks mail as read, moves it or deletes it. The only thing it adds is a copy of a reply
+// sent from the admin, in the Sent folder (saveToSent).
 
 import { ImapFlow } from 'imapflow';
 import { simpleParser } from 'mailparser';
@@ -30,7 +31,7 @@ export function replyOnly(text) {
   return (cut > 0 ? lines.slice(0, cut) : lines).join('\n').trim().slice(0, 8000);
 }
 
-async function loadMailSettings() {
+export async function loadMailSettings() {
   const data = await rest('rpc/service_get_email_settings', { method: 'POST', body: JSON.stringify({ p_site_key: 'justconsignin' }) });
   const settings = Array.isArray(data) ? data[0] : data;
   if (!settings?.enabled) throw new Error('email is turned off in Settings › Email.');
@@ -40,12 +41,7 @@ async function loadMailSettings() {
   return settings;
 }
 
-// known: message id -> record id, for emails already saved.
-// match(email, known) gives the record an email belongs to. save(item) stores it and returns true if it was new.
-export async function readMailbox({ known, match, save }) {
-  const saved = new Set(known.keys());
-  const settings = await loadMailSettings();
-  const own = new Set([settings.smtp_from_email, settings.smtp_username].map(lower));
+function mailboxClient(settings) {
   const client = new ImapFlow({
     host: process.env.JCI_IMAP_HOST || settings.smtp_host, port: Number(process.env.JCI_IMAP_PORT || 993), secure: true,
     auth: { user: settings.smtp_username, pass: settings.smtp_password }, logger: false,
@@ -53,12 +49,37 @@ export async function readMailbox({ known, match, save }) {
   });
   // Without a listener, a dropped mailbox connection crashes the whole request.
   client.on('error', error => console.error('[jci mailbox] connection error', error?.message));
+  return client;
+}
+
+const findSentFolder = list => list.find(f => f.specialUse === '\\Sent') || list.find(f => /(^|\.|\/)sent( (items|messages|mail))?$/i.test(f.path));
+
+// Puts a copy of an email sent from the admin in the Sent folder, so the mail app shows it too.
+export async function saveToSent(settings, raw) {
+  const client = mailboxClient(settings);
+  await client.connect();
+  try {
+    const folder = findSentFolder(await client.list());
+    if (!folder) throw new Error('No Sent folder found.');
+    await client.append(folder.path, raw, ['\\Seen']);
+  } finally {
+    await client.logout().catch(() => {});
+  }
+}
+
+// known: message id -> record id, for emails already saved.
+// match(email, known) gives the record an email belongs to. save(item) stores it and returns true if it was new.
+export async function readMailbox({ known, match, save }) {
+  const saved = new Set(known.keys());
+  const settings = await loadMailSettings();
+  const own = new Set([settings.smtp_from_email, settings.smtp_username].map(lower));
+  const client = mailboxClient(settings);
 
   const count = { in: 0, out: 0 };
   await client.connect();
   try {
     const list = await client.list();
-    const sentFolder = list.find(f => f.specialUse === '\\Sent') || list.find(f => /(^|\.|\/)sent( (items|messages|mail))?$/i.test(f.path));
+    const sentFolder = findSentFolder(list);
     const folders = [['INBOX', 'in'], ...(sentFolder ? [[sentFolder.path, 'out']] : [])];
     const since = new Date(Date.now() - LOOK_BACK_DAYS * 86400000);
 

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
+import ReplyBox from './ReplyBox';
 import { loadShopReplies } from './shopEmails.service';
 
 const when = value => new Date(value).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const TITLES = { email_in: 'Reply', email_out: 'You wrote back', auto: 'Automatic message' };
 
-// What came back after the first email: the shop's replies, and what the owner sent from their mail app.
+// What came back after the first email: the shop's replies, and what the owner sent back from here or their mail app.
 export default function ShopReplies({ lead, accessToken, mailChecks, onSeen, onFound }) {
   const [messages, setMessages] = useState(null);
   const [checking, setChecking] = useState(false);
@@ -33,10 +34,15 @@ export default function ShopReplies({ lead, accessToken, mailChecks, onSeen, onF
   }, [accessToken, lead.id, onSeen, onFound]);
   useEffect(() => { load(false); }, [load, mailChecks]);
 
+  const answering = messages?.findLast(message => message.kind === 'email_in');
+  const sent = ({ message, inSentFolder }) => {
+    setMessages(rows => [...rows, message]); setError('');
+    setInfo(inSentFolder ? 'Reply sent.' : 'Reply sent, but a copy couldn’t be put in your Sent folder.');
+  };
+
   return <section className="shop-replies" aria-label="Replies">
     <div className="shop-replies-head"><h3>Replies</h3><button className="site-admin-btn secondary" type="button" onClick={() => load(true)} disabled={checking}><RefreshCw size={14}/> {checking ? 'Checking…' : 'Check for replies'}</button></div>
     {error && <div className="site-admin-alert error" role="alert">{error}</div>}
-    {info && <p className="shop-email-source" role="status">{info}</p>}
     {messages && !messages.length && <p className="shop-email-source">No replies yet. Email sent {when(lead.sent_at)}</p>}
     {messages?.map(message => <article key={message.id} className={`shop-reply ${message.kind}`}>
       <header><strong>{TITLES[message.kind]}</strong><span>{message.from_email} · {when(message.created_at)}</span></header>
@@ -44,5 +50,7 @@ export default function ShopReplies({ lead, accessToken, mailChecks, onSeen, onF
       <div className="shop-reply-body">{message.body}</div>
       {message.attachments?.length > 0 && <small>Attached (open it in your mail app): {message.attachments.join(', ')}</small>}
     </article>)}
+    {info && <p className="shop-email-source" role="status">{info}</p>}
+    {answering && lead.status !== 'unsubscribed' && <ReplyBox lead={lead} accessToken={accessToken} answering={answering} onSent={sent}/>}
   </section>;
 }
