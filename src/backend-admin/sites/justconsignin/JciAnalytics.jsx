@@ -6,7 +6,7 @@ import { Bars, Kpi, Split, TrafficChart } from '../../features/analytics/Sunwing
 import '../../features/analytics/analytics.css';
 
 // JustConsignIn Analytics, all on one page:
-// website visitors (Google Analytics) and Google search (Search Console).
+// website visitors (Google Analytics), Google search (Search Console) and YouTube (JustConsignIn playlist only).
 
 const PERIODS = [[7, '7 days'], [28, '28 days'], [90, '3 months'], [365, '12 months']];
 const GREEN = '#22a05a';
@@ -98,6 +98,9 @@ export default function JciAnalytics() {
   const wPrev = web.previous || {};
   const sNow = search.current || {};
   const sPrev = search.previous || {};
+  const tube = google?.youtube || {};
+  const tNow = tube.current || {};
+  const tPrev = tube.previous || {};
   const show = (part, value) => (loading || !part.connected ? '—' : value);
   const off = part => (loading ? 'Loading…' : part.connected ? 'Nothing in this period yet.' : 'Shows once connected.');
 
@@ -172,6 +175,28 @@ export default function JciAnalytics() {
       <section className="an-card"><h2>Google clicks by device</h2><p className="an-sub">Phone or computer</p><Split items={search.devices} empty={off(search)}/></section>
       <section className="an-card"><h2>Google clicks by country</h2><p className="an-sub">Where the clicks come from</p><Bars items={search.countries} label={i => COUNTRIES[i.name] || i.name.toUpperCase()} value={i => i.clicks || i.impressions} empty={off(search)}/></section>
     </div>
+
+    <SectionHead title="YouTube" sub={tube.connected ? `JustConsignIn videos on ${tube.channel?.title || 'your channel'} · ${number(tube.videoCount)} videos` : 'Your JustConsignIn videos'} live={loading ? undefined : Boolean(tube.connected)} link={tube.channel?.url || 'https://studio.youtube.com/'} linkLabel="YouTube"/>
+    {!loading && !tube.connected && <div className="site-admin-note" style={{ margin: '0 0 12px' }}>
+      {tube.reason || 'Shows once connected.'}
+      {tube.needsReconnect && <div style={{ marginTop: 10 }}><button className="site-admin-btn" type="button" onClick={connectGoogle} disabled={connecting}><LogIn size={16}/> {connecting ? 'Opening Google…' : 'Connect Google again'}</button></div>}
+    </div>}
+    {tube.connected && <>
+    <div className="an-kpis">
+      <Kpi lead label="Video views" value={number(tNow.views)} now={tNow.views} before={tPrev.views} note="JustConsignIn videos"/>
+      <Kpi label="Minutes watched" value={number(tNow.minutesWatched)} now={tNow.minutesWatched} before={tPrev.minutesWatched} note="total watch time"/>
+      <Kpi label="Likes" value={number(tNow.likes)} now={tNow.likes} before={tPrev.likes} note={`${number(tNow.comments)} comments`}/>
+      <Kpi label="New subscribers" value={number(tNow.subscribers)} now={tNow.subscribers} before={tPrev.subscribers} note="from these videos"/>
+      <Kpi label="Shares" value={number(tNow.shares)} now={tNow.shares} before={tPrev.shares} note="shared by viewers"/>
+      <Kpi label="All-time views" value={number(tube.totalViews)} note={`${number(tube.channel?.subscribers)} channel subscribers`}/>
+    </div>
+    <section className="an-card an-chart-card">
+      <h2>Video views per day</h2>
+      <div className="an-legend"><span><i style={{ background: GREEN }}/>Views</span></div>
+      {tube.daily?.length ? <TrafficChart daily={tube.daily} barKey="none" barLabel="" lineLabel="views" lineColor={GREEN} barColor={AMBER} showPageViews={false}/> : <p className="an-empty">No views in this period yet.</p>}
+    </section>
+    <section className="an-card"><h2>Top videos</h2><p className="an-sub">Views in this period</p><Bars items={tube.top} label={i => i.title} value={i => i.views} empty="No views in this period yet."/></section>
+    </>}
     </>}
   </div>;
 }

@@ -1,6 +1,6 @@
 import { requireSiteAccess } from '../_lib/websiteAdmin.js';
 import { batch, byRange, googleJson, isoDate, rows } from '../_lib/ga4.js';
-import { connectUrl, connectedToken, finishConnect, oauthReady, readState } from '../_lib/jciGoogle.js';
+import { YOUTUBE_SCOPES, connectUrl, connectedToken, finishConnect, oauthReady, readState } from '../_lib/jciGoogle.js';
 
 // JustConsignIn Analytics: website visitors (Google Analytics 4) and Google Search Console numbers for the site picked in the admin (clicks, impressions,
 // ranking, top searches and top pages). Same keyless Google sign-in as the GA4 Analytics pages
@@ -135,6 +135,56 @@ async function search(token, site, days) {
 
 const failed = (label, error) => ({ connected: false, reason: error.message || `Unable to reach ${label}.` });
 
+// YouTube: only the JustConsignIn videos (the playlist(s) with "JustConsignIn" in the name), not the whole channel.
+async function youtube(token, days) {
+  const get = (path, step) => fetch(`https://www.googleapis.com/youtube/v3/${path}`, { headers: { Authorization: `Bearer ${token}` } }).then(r => googleJson(r, step));
+  const [channels, playlists] = await Promise.all([
+    get('channels?part=snippet,statistics&mine=true', 'YouTube channel'),
+    get('playlists?part=snippet&mine=true&maxResults=50', 'YouTube playlists'),
+  ]);
+  const channel = channels.items?.[0];
+  if (!channel) return { connected: false, reason: 'The connected Google account has no YouTube channel.' };
+  const lists = (playlists.items || []).filter(p => /just\s*consign/i.test(p.snippet?.title || ''));
+  if (!lists.length) return { connected: false, reason: 'No YouTube playlist named JustConsignIn on the channel.' };
+  const ids = new Set();
+  for (const list of lists) {
+    let pageToken = '';
+    for (let i = 0; i < 6; i += 1) {
+      const page = await get(`playlistItems?part=contentDetails&maxResults=50&playlistId=${list.id}${pageToken ? `&pageToken=${pageToken}` : ''}`, 'YouTube playlist');
+      for (const item of page.items || []) if (item.contentDetails?.videoId) ids.add(item.contentDetails.videoId);
+      if (!(pageToken = page.nextPageToken)) break;
+    }
+  }
+  const videoIds = [...ids].slice(0, 200);
+  const videos = [];
+  for (let i = 0; i < videoIds.length; i += 50) {
+    const data = await get(`videos?part=snippet,statistics&id=${videoIds.slice(i, i + 50).join(',')}`, 'YouTube videos');
+    videos.push(...(data.items || []));
+  }
+  const info = Object.fromEntries(videos.map(v => [v.id, v]));
+  const filter = videoIds.length ? `&filters=video==${videoIds.join(',')}` : '';
+  const report = (start, end, extra) => fetch(`https://youtubeanalytics.googleapis.com/v2/reports?ids=channel==MINE&startDate=${start}&endDate=${end}${filter}&${extra}`, { headers: { Authorization: `Bearer ${token}` } }).then(r => googleJson(r, 'YouTube Analytics'));
+  const metrics = 'views,estimatedMinutesWatched,likes,comments,shares,subscribersGained';
+  const names = ['views', 'minutesWatched', 'likes', 'comments', 'shares', 'subscribers'];
+  const pick = data => Object.fromEntries(names.map((n, i) => [n, Number(data.rows?.[0]?.[i] || 0)]));
+  const [now, before, daily, top] = videoIds.length ? await Promise.all([
+    report(day(days), day(0), `metrics=${metrics}`),
+    report(day(days * 2), day(days + 1), `metrics=${metrics}`),
+    report(day(days), day(0), 'metrics=views&dimensions=day&sort=day'),
+    report(day(days), day(0), 'metrics=views,estimatedMinutesWatched,likes&dimensions=video&sort=-views&maxResults=15'),
+  ]) : [{}, {}, {}, {}];
+  return {
+    connected: true,
+    channel: { title: channel.snippet?.title, url: `https://www.youtube.com/${channel.snippet?.customUrl || `channel/${channel.id}`}`, subscribers: Number(channel.statistics?.subscriberCount || 0) },
+    playlists: lists.map(l => ({ id: l.id, title: l.snippet.title })),
+    videoCount: videoIds.length,
+    totalViews: videos.reduce((sum, v) => sum + Number(v.statistics?.viewCount || 0), 0),
+    current: pick(now), previous: pick(before),
+    daily: (daily.rows || []).map(([date, views]) => ({ date, visitors: Number(views) })),
+    top: (top.rows || []).map(([id, views, minutes, likes]) => ({ id, title: info[id]?.snippet?.title || id, views: Number(views), minutes: Number(minutes), likes: Number(likes), url: `https://youtu.be/${id}` })),
+  };
+}
+
 export default async function handler(req, res) {
   const finishing = req.method === 'POST' && req.query?.connect === 'finish';
   if (req.method !== 'GET' && !finishing) return res.status(405).json({ error: 'Method not allowed' });
@@ -173,8 +223,9 @@ export default async function handler(req, res) {
   const base = { domain: site.domain, account, days, canConnect: oauthReady(), googleConnected: Boolean(owner) };
   if (!owner && missing.length) {
     const off = { connected: false, reason: 'Google isn’t connected for this site yet.', missing };
-    return res.status(200).json({ ...base, web: off, search: off });
+    return res.status(200).json({ ...base, web: off, search: off, youtube: off });
   }
+  const hasYoutube = Boolean(owner) && YOUTUBE_SCOPES.every(scope => (owner.scopes || []).includes(scope));
 
   try {
     const token = owner ? owner.token : await searchConsoleToken(req, cfg);
@@ -184,10 +235,13 @@ export default async function handler(req, res) {
         : Promise.resolve({ connected: false, reason: 'Google Analytics isn’t linked for this site yet.', missing: [propertyEnv] }),
       search(token, site, days).catch(error => failed('Search Console', error)),
     ]);
-    return res.status(200).json({ ...base, web, search: found });
+    const tube = !owner ? { connected: false, reason: 'Connect Google to see YouTube.' }
+      : !hasYoutube ? { connected: false, needsReconnect: true, reason: 'Click Connect Google again and allow YouTube to see your video numbers.' }
+        : await youtube(token, days).catch(error => failed('YouTube', error));
+    return res.status(200).json({ ...base, web, search: found, youtube: tube });
   } catch (error) {
     console.error(`[${siteKey}] google sign-in failed`, error);
     const off = failed('Google', error);
-    return res.status(200).json({ ...base, web: off, search: off });
+    return res.status(200).json({ ...base, web: off, search: off, youtube: off });
   }
 }

@@ -10,7 +10,8 @@ import { googleJson } from './ga4.js';
 
 const SITE_KEY = 'justconsignin';
 const PROVIDER = 'google';
-const SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/analytics.readonly', 'https://www.googleapis.com/auth/webmasters.readonly'];
+export const YOUTUBE_SCOPES = ['https://www.googleapis.com/auth/youtube.readonly', 'https://www.googleapis.com/auth/yt-analytics.readonly'];
+const SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/analytics.readonly', 'https://www.googleapis.com/auth/webmasters.readonly', ...YOUTUBE_SCOPES];
 const CALLBACK_PATH = '/api/admin/jci-google-callback';
 
 const clientId = () => String(process.env.JCI_GOOGLE_OAUTH_CLIENT_ID || '').trim();
@@ -90,11 +91,11 @@ export async function finishConnect(origin, code, userToken) {
     body: JSON.stringify({
       site_key: SITE_KEY, provider: PROVIDER, connected: true, account_label: email || 'Google',
       external_user_id: '', external_brand_id: '', credentials: {}, ...encrypt(tokens.refresh_token),
-      metadata: { scopes: SCOPES }, connected_at: now, updated_at: now,
+      metadata: { scopes: String(tokens.scope || SCOPES.join(' ')).split(' ') }, connected_at: now, updated_at: now,
     }),
   });
   if (!response.ok) throw new Error((await response.json().catch(() => ({})))?.message || 'Unable to save the Google connection');
-  cache.value = { token: tokens.access_token, account: email || 'Google', expires: Date.now() + (Number(tokens.expires_in) || 3000) * 1000 };
+  cache.value = { token: tokens.access_token, account: email || 'Google', scopes: String(tokens.scope || '').split(' '), expires: Date.now() + (Number(tokens.expires_in) || 3000) * 1000 };
   return email;
 }
 
@@ -103,7 +104,7 @@ const cache = { value: null };
 // Access token from the owner's stored Google sign-in, or null when nobody has connected yet.
 export async function connectedToken(userToken) {
   if (!oauthReady()) return null;
-  if (cache.value && cache.value.expires > Date.now() + 60_000) return { token: cache.value.token, account: cache.value.account };
+  if (cache.value && cache.value.expires > Date.now() + 60_000) return { token: cache.value.token, account: cache.value.account, scopes: cache.value.scopes || [] };
   const row = await readRow(userToken);
   const refresh = row?.connected ? decrypt(row) : '';
   if (!refresh) return null;
@@ -112,6 +113,6 @@ export async function connectedToken(userToken) {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ refresh_token: refresh, client_id: clientId(), client_secret: clientSecret(), grant_type: 'refresh_token' }),
   }), 'Google sign-in (connected account)');
-  cache.value = { token: data.access_token, account: row.account_label, expires: Date.now() + (Number(data.expires_in) || 3000) * 1000 };
-  return { token: data.access_token, account: row.account_label };
+  cache.value = { token: data.access_token, account: row.account_label, scopes: String(data.scope || '').split(' '), expires: Date.now() + (Number(data.expires_in) || 3000) * 1000 };
+  return { token: data.access_token, account: row.account_label, scopes: cache.value.scopes };
 }
