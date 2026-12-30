@@ -28,7 +28,8 @@ export const AREAS = [
 ];
 export const areaOf = lead => (AREAS.some(([key]) => key === lead.area) ? lead.area : 'away');
 
-export const OFFERS = { redesign: 'Website redesign', new_site: 'New website', app: 'Your app' };
+// Everyone is offered the app. The label says whether they need a website too.
+export const OFFERS = { redesign: 'Redesign + app', new_site: 'New website + app', app: 'App only' };
 
 export const usesNow = lead => [
   lead.on_shopify ? 'Shopify' : lead.website && !lead.website.includes('facebook.com') ? 'Not on Shopify' : 'No website',

@@ -48,6 +48,10 @@ export default async function handler(req, res) {
       if ('admin_notes' in body) values.admin_notes = clean(body.admin_notes, 8000);
       if ('email' in body) values.email = clean(body.email, 320) || null;
       if ('email_source_url' in body) values.email_source_url = clean(body.email_source_url, 1000) || null;
+      if ('offer' in body) {
+        if (!['redesign', 'new_site', 'app'].includes(body.offer)) return res.status(400).json({ error: 'Choose what to offer.' });
+        values.offer = body.offer;
+      }
       if ('follow_up_on' in body) {
         values.follow_up_on = clean(body.follow_up_on, 10) || null;
         if (values.follow_up_on && !/^\d{4}-\d{2}-\d{2}$/.test(values.follow_up_on)) return res.status(400).json({ error: 'Enter a valid follow-up date.' });

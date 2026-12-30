@@ -9,7 +9,7 @@ import { checkShopReplies, loadShopEmails, saveShop, saveShopEmailSettings, send
 import './shopEmails.css';
 
 const STATUSES = { draft: 'Ready to email', sent: 'Waiting for a reply', replied: 'They wrote back', demo: 'Demo booked', won: 'Customer', not_interested: 'Not interested' };
-const EDIT_FIELDS = ['email', 'email_source_url', 'draft_subject', 'draft_body', 'admin_notes', 'follow_up_on'];
+const EDIT_FIELDS = ['email', 'email_source_url', 'draft_subject', 'draft_body', 'admin_notes', 'follow_up_on', 'offer'];
 const formOf = lead => Object.fromEntries(EDIT_FIELDS.map(key => [key, lead?.[key] || '']));
 const day = value => new Date(value).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
 
@@ -101,13 +101,13 @@ export default function ShopEmailsAdmin() {
         <div className="demo-request-detail-head"><div><h2>{selected.name}</h2><p>{selected.address ? `${selected.address}, ` : ''}{selected.city}</p></div><span className={`shop-step ${stepOf(selected)}`}>{stepLabel(selected)}</span></div>
         <dl className="shop-facts">
           <div className="wide"><dt>What I found</dt><dd>{selected.why}</dd></div>
-          <div><dt>Offer them</dt><dd>{OFFERS[selected.offer]}</dd></div>
           <div><dt>Sells</dt><dd>{selected.sells || 'Not known yet'}</dd></div>
           <div><dt>Uses now</dt><dd>{usesNow(selected).join(', ')}</dd></div>
           <div><dt>Last contact</dt><dd>{lastContact(selected) || 'Not contacted yet'}</dd></div>
         </dl>
         <ShopLinks lead={selected}/>
         <div className="demo-request-workflow">
+          <label>Offer them<select value={form.offer || ''} disabled={locked} onChange={event => setForm({ ...form, offer: event.target.value })}>{Object.entries(OFFERS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
           <label>Follow up on<input type="date" value={form.follow_up_on || ''} disabled={locked} onChange={event => setForm({ ...form, follow_up_on: event.target.value })}/></label>
           {!canWrite && !locked && <label>Step<select value={selected.status} onChange={event => run('save', async () => { const { lead } = await saveShop(accessToken, { id: selected.id, status: event.target.value }); replace(lead); })}>{Object.entries(STATUSES).filter(([key]) => key !== 'draft' || !selected.sent_at).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>}
           <label className="wide">Notes<textarea rows="3" value={form.admin_notes || ''} disabled={locked} onChange={event => setForm({ ...form, admin_notes: event.target.value })}/></label>
