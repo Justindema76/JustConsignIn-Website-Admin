@@ -1,6 +1,6 @@
 import { requireSiteAccess } from '../_lib/websiteAdmin.js';
 import { batch, byRange, googleJson, isoDate, rows } from '../_lib/ga4.js';
-import { YOUTUBE_SCOPES, connectUrl, connectedToken, finishConnect, oauthReady, readState } from '../_lib/jciGoogle.js';
+import { connectUrl, connectedToken, finishConnect, oauthReady, readState } from '../_lib/jciGoogle.js';
 
 // JustConsignIn Analytics: website visitors (Google Analytics 4) and Google Search Console numbers for the site picked in the admin (clicks, impressions,
 // ranking, top searches and top pages). Same keyless Google sign-in as the GA4 Analytics pages
@@ -225,7 +225,6 @@ export default async function handler(req, res) {
     const off = { connected: false, reason: 'Google isn’t connected for this site yet.', missing };
     return res.status(200).json({ ...base, web: off, search: off, youtube: off });
   }
-  const hasYoutube = Boolean(owner) && YOUTUBE_SCOPES.every(scope => (owner.scopes || []).includes(scope));
 
   try {
     const token = owner ? owner.token : await searchConsoleToken(req, cfg);
@@ -236,8 +235,9 @@ export default async function handler(req, res) {
       search(token, site, days).catch(error => failed('Search Console', error)),
     ]);
     const tube = !owner ? { connected: false, reason: 'Connect Google to see YouTube.' }
-      : !hasYoutube ? { connected: false, needsReconnect: true, reason: 'Click Connect Google again and allow YouTube to see your video numbers.' }
-        : await youtube(token, days).catch(error => failed('YouTube', error));
+      : await youtube(token, days).catch(error => (/insufficient|scope|permission|403/i.test(error.message || '')
+        ? { connected: false, needsReconnect: true, reason: 'Click Connect Google again and allow YouTube to see your video numbers.' }
+        : failed('YouTube', error)));
     return res.status(200).json({ ...base, web, search: found, youtube: tube });
   } catch (error) {
     console.error(`[${siteKey}] google sign-in failed`, error);

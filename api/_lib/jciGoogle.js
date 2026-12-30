@@ -95,7 +95,7 @@ export async function finishConnect(origin, code, userToken) {
     }),
   });
   if (!response.ok) throw new Error((await response.json().catch(() => ({})))?.message || 'Unable to save the Google connection');
-  cache.value = { token: tokens.access_token, account: email || 'Google', scopes: String(tokens.scope || '').split(' '), expires: Date.now() + (Number(tokens.expires_in) || 3000) * 1000 };
+  cache.value = null;
   return email;
 }
 
@@ -104,15 +104,17 @@ const cache = { value: null };
 // Access token from the owner's stored Google sign-in, or null when nobody has connected yet.
 export async function connectedToken(userToken) {
   if (!oauthReady()) return null;
-  if (cache.value && cache.value.expires > Date.now() + 60_000) return { token: cache.value.token, account: cache.value.account, scopes: cache.value.scopes || [] };
   const row = await readRow(userToken);
   const refresh = row?.connected ? decrypt(row) : '';
   if (!refresh) return null;
+  // The cache is tied to the stored sign-in, so a new Connect Google is used at once on every server.
+  const stamp = String(row.updated_at || row.connected_at || '');
+  if (cache.value && cache.value.stamp === stamp && cache.value.expires > Date.now() + 60_000) return { token: cache.value.token, account: row.account_label };
   const data = await googleJson(await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ refresh_token: refresh, client_id: clientId(), client_secret: clientSecret(), grant_type: 'refresh_token' }),
   }), 'Google sign-in (connected account)');
-  cache.value = { token: data.access_token, account: row.account_label, scopes: String(data.scope || '').split(' '), expires: Date.now() + (Number(data.expires_in) || 3000) * 1000 };
-  return { token: data.access_token, account: row.account_label, scopes: cache.value.scopes };
+  cache.value = { token: data.access_token, stamp, expires: Date.now() + (Number(data.expires_in) || 3000) * 1000 };
+  return { token: data.access_token, account: row.account_label };
 }
