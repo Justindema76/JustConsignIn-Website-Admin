@@ -1,0 +1,24 @@
+/* Same look as Shops to email and Asked for a demo. Only what differs is here. */
+.partner-invite{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px 32px;align-items:center;margin-bottom:18px;padding:24px 28px;border-radius:18px;background:linear-gradient(105deg,#1f6fd6,#5b2fd6 52%,#c92f8c);color:#fff}
+.partner-invite :is(h2,p){margin:0}
+.partner-invite h2{font-size:24px;letter-spacing:-.02em}
+.partner-invite p{margin-top:5px;font-size:15px;line-height:1.5}
+.partner-invite-row{display:flex;gap:10px}
+.partner-invite input{flex:1;min-width:0;min-height:48px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:#14162b;font:inherit;font-size:16px}
+.partner-invite input:focus-visible{outline:3px solid #14162b}
+.partner-invite .site-admin-btn{min-height:48px;padding:0 18px;border:0;background:#14162b!important;color:#fff!important;font-size:15px;font-weight:700}
+.partner-invite .site-admin-btn:disabled{opacity:1;color:#cfcbe6!important;cursor:default}
+.partner-invite>a{grid-column:2;display:inline-flex;align-items:center;gap:6px;justify-self:start;min-height:32px;color:#fff;font-size:15px;font-weight:600}
+.partner-path{grid-template-columns:repeat(6,minmax(0,1fr))}
+.partner-answers{display:grid;gap:22px;padding:24px}
+.partner-answers dt{color:#5b2fd6;font-weight:700}
+.partner-answers dd{margin-top:4px!important;font-size:16px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:900px){.partner-invite{grid-template-columns:minmax(0,1fr);gap:14px;padding:20px 16px}.partner-invite>a{grid-column:1}}
+@media(max-width:700px){
+  .partner-invite-row{flex-direction:column}
+  .partner-path{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .partner-path button{min-height:44px}
+  .partner-path button:nth-child(n+4){border-top:1px solid #33365a}
+  .partner-path button:nth-child(4){border-left:0}
+  .partner-answers{padding:16px}
+}

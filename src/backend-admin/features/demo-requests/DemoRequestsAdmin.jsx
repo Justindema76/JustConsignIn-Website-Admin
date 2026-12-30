@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Inbox, RefreshCw } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ChevronLeft, Inbox, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../auth/AdminAuthContext';
 import { usePhoneDetail } from '../../hooks/usePhoneDetail';
 import DemoList from './DemoList';
@@ -192,7 +191,6 @@ export default function DemoRequestsAdmin() {
       {loading && !requests.length ? <div className="site-admin-card site-admin-empty large"><p>Loading demo requests…</p></div>
         : !requests.length ? <div className="site-admin-card site-admin-empty large"><Inbox size={28}/><h2>No demo requests yet</h2><p>When someone fills in the free demo form, they show up here.</p></div>
         : <DemoList requests={requests} view={view} setView={setView} onOpen={open}/>}
-      <Link className="jci-list jci-row jci-quiet-link" to="/admin/beta-partners"><span className="jci-row-text"><strong>Beta testers</strong><small>Shops that sign up to test the app</small></span><ChevronRight size={18} className="jci-row-go"/></Link>
     </>}
   </div>;
 }

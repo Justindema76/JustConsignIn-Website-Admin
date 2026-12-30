@@ -6,10 +6,10 @@
 .demo-leads .shop-card-foot .site-admin-btn{min-height:42px;padding:0 18px;font-size:15px;font-weight:700}
 .demo-leads .shop-card dl div{grid-template-columns:96px minmax(0,1fr)}
 .demo-leads .shop-side dl{padding-top:0;border-top:0}
-.demo-step{background:#e3eefb;color:#164f88}
+.demo-step{background:#f0ebff;color:#4a22b8}
 .demo-card-message{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3}
-.shop-hero .shop-links button{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:0 14px;border:0;border-radius:8px;background:#fff;color:#123a66;font:inherit;font-weight:600;cursor:pointer}
-.shop-hero .shop-links button:hover{background:#e3eefb}
+.shop-hero .shop-links button{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:0 14px;border:0;border-radius:8px;background:#fff;color:#14162b;font:inherit;font-weight:600;cursor:pointer}
+.shop-hero .shop-links button:hover{background:#f0ebff}
 .demo-path{grid-template-columns:repeat(4,minmax(0,1fr))}
 .demo-main{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
 .demo-booked{display:grid;gap:4px;padding:18px 24px;border:1px solid #b9dfc8;border-radius:14px;background:#edf8f1;overflow-wrap:anywhere}
@@ -17,26 +17,26 @@
 .shop-msg.note{justify-self:center;border:1px solid #ecdc9a;background:#fffbe8}
 .shop-msg.failed{border:1px solid #efc6c2;background:#fff2f1}
 .shop-msg-body.folded{max-height:150px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
-.demo-more{min-height:36px;padding:0;border:0;background:none;color:#1a5a9c;font:inherit;font-weight:600;cursor:pointer}
+.demo-more{min-height:36px;padding:0;border:0;background:none;color:#5b2fd6;font:inherit;font-weight:600;cursor:pointer}
 .demo-more:hover{text-decoration:underline}
-.demo-compose{border-top:1px solid #e3e7eb}
-.demo-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #e3e7eb;background:#f6f8fa}
-.demo-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 12px;border:0;border-bottom:3px solid transparent;background:#f6f8fa;color:#4d5865;font:inherit;font-weight:600;cursor:pointer}
-.demo-tabs button[aria-pressed=true]{border-color:#1f67b2;background:#fff;color:#123a66}
+.demo-compose{border-top:1px solid #ebe6f7}
+.demo-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #ebe6f7;background:#faf8ff}
+.demo-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 12px;border:0;border-bottom:3px solid transparent;background:#faf8ff;color:#4b4e66;font:inherit;font-weight:600;cursor:pointer}
+.demo-tabs button[aria-pressed=true]{border-color:#5b2fd6;background:#fff;color:#14162b}
 .demo-to{grid-template-columns:76px minmax(0,1fr) auto;min-height:48px}
 .demo-to b{font-size:16px;font-weight:400;overflow-wrap:anywhere}
 .demo-compose .shop-mail-body{min-height:180px}
 .demo-compose>.site-admin-alert{margin:0 24px 14px}
-.demo-archive{min-height:44px;border:1px solid #c9ced4;border-radius:8px;background:#fff;color:#3d4348;font:inherit;font-weight:600;cursor:pointer}
-.demo-archive:hover{background:#f0f3f6}
+.demo-archive{min-height:44px;border:1px solid #cfc8e2;border-radius:8px;background:#fff;color:#33354c;font:inherit;font-weight:600;cursor:pointer}
+.demo-archive:hover{background:#f7f5ff}
 .demo-leads .shop-stop{display:flex;align-items:center;justify-content:center;gap:7px}
-.demo-main .demo-scheduler{margin:0;padding:22px 24px;border:1px solid #dfe3e8;border-radius:14px;background:#fff}
+.demo-main .demo-scheduler{margin:0;padding:22px 24px;border:1px solid #e4def5;border-radius:14px;background:#fff}
 .demo-main .demo-scheduler .site-admin-eyebrow{display:none}
-.demo-main .demo-scheduler :is(.demo-scheduler-head p:not(.site-admin-eyebrow),.demo-scheduler-foot>p,label small){color:#4d5865;font-size:14px}
-.demo-main .demo-scheduler label{color:#4d5865;font-size:14px;font-weight:400}
-.demo-main .demo-scheduler :is(input,select,textarea){box-sizing:border-box;border-color:#c9ced4;font-size:16px;color:#16202c}
+.demo-main .demo-scheduler :is(.demo-scheduler-head p:not(.site-admin-eyebrow),.demo-scheduler-foot>p,label small){color:#4b4e66;font-size:14px}
+.demo-main .demo-scheduler label{color:#4b4e66;font-size:14px;font-weight:400}
+.demo-main .demo-scheduler :is(input,select,textarea){box-sizing:border-box;border-color:#cfc8e2;font-size:16px;color:#14162b}
 .demo-main .demo-scheduler-foot{flex-direction:column;align-items:flex-start}
-@media(max-width:1100px){.demo-leads .shop-steps button:nth-child(4){border-left:1px solid #e3e7eb;border-top:0}}
+@media(max-width:1100px){.demo-leads .shop-steps button:nth-child(4){border-left:1px solid #ebe6f7;border-top:0}}
 @media(max-width:700px){
   .demo-leads .shop-steps button{border-top:0!important}
   .demo-to{grid-template-columns:62px minmax(0,1fr)}

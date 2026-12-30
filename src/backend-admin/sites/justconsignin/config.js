@@ -16,11 +16,12 @@ export default {
     { to: '/admin/jci-analytics', label: 'Analytics', icon: 'chart', paths: [] },
     { to: '/admin/setup', label: 'Settings', icon: 'settings', paths: ['/admin/settings'], corner: true },
   ],
-  // Shown as tabs across the top of these three pages.
+  // Shown as tabs across the top of these four pages.
   pageTabs: [
     { to: '/admin/demo-requests', label: 'Asked for a demo' },
     { to: '/admin/shop-emails', label: 'Shops to email' },
     { to: '/admin/outreach', label: 'Places to go' },
+    { to: '/admin/beta-partners', label: 'Partner program' },
   ],
   dashboard: { intro: '', quick: [], sections: [] },
 };
