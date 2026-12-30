@@ -7,6 +7,8 @@ import { checkShopReplies, loadShopEmails, saveShop, saveShopEmailSettings, send
 import './shopEmails.css';
 
 const LABELS = { new: 'No email yet', draft: 'Ready to check', sending: 'Sending', sent: 'Sent', replied: 'Replied', demo: 'Demo booked', won: 'Customer', not_interested: 'Not interested', unsubscribed: 'Unsubscribed' };
+// Written, but there is no published address to send it to yet.
+const labelOf = lead => lead.status === 'new' && lead.draft_body ? 'Needs an address' : LABELS[lead.status];
 const FILTERS = { todo: ['new', 'draft', 'sending'], sent: ['sent', 'replied', 'demo', 'won'], closed: ['not_interested', 'unsubscribed'] };
 const EDIT_FIELDS = ['email', 'email_source_url', 'draft_subject', 'draft_body', 'admin_notes'];
 const formOf = lead => Object.fromEntries(EDIT_FIELDS.map(key => [key, lead?.[key] || '']));
@@ -92,7 +94,7 @@ export default function ShopEmailsAdmin() {
   const field = (key, label, props = {}) => <label className="wide">{label}<input value={form[key] || ''} disabled={locked} onChange={event => setForm({ ...form, [key]: event.target.value })} {...props}/></label>;
 
   const detail = selected && <section className="site-admin-card demo-request-detail">
-        <div className="demo-request-detail-head"><div><h2>{selected.name}</h2><p>{selected.city} · <a href={selected.website} target="_blank" rel="noreferrer">{host(selected.website)}</a></p></div><span className={`shop-email-status ${selected.status}`}>{LABELS[selected.status]}</span></div>
+        <div className="demo-request-detail-head"><div><h2>{selected.name}</h2><p>{selected.city} · <a href={selected.website} target="_blank" rel="noreferrer">{host(selected.website)}</a></p></div><span className={`shop-email-status ${selected.status}`}>{labelOf(selected)}</span></div>
         <p>{selected.why}</p>
         {selected.current_tool && <p><strong>Uses now:</strong> {selected.current_tool}</p>}
         {selected.last_error && <div className="site-admin-alert error">Last try failed: {selected.last_error}</div>}
@@ -138,7 +140,7 @@ export default function ShopEmailsAdmin() {
     {busy === 'loading' && !leads.length ? <div className="site-admin-card site-admin-empty large">Loading shops…</div> : !shown.length ? <div className="site-admin-card site-admin-empty large">No shops here.</div> : <div className="demo-request-admin-grid">
       <section className="site-admin-card demo-request-list" aria-label="Shops">{shown.map(lead => <button key={lead.id} type="button" className={`demo-request-row${lead.id === selected?.id ? ' selected' : ''}`} onClick={() => choose(lead.id)}>
         <div className="demo-request-row-main"><strong>{lead.name}</strong><span>{lead.city}</span><small>{lead.email || 'No email address'}</small></div>
-        <div className="demo-request-row-meta">{lead.reply_unseen && <span className="shop-email-new">New mail</span>}<span className={`shop-email-status ${lead.status}`}>{LABELS[lead.status]}</span></div>
+        <div className="demo-request-row-meta">{lead.reply_unseen && <span className="shop-email-new">New mail</span>}<span className={`shop-email-status ${lead.status}`}>{labelOf(lead)}</span></div>
       </button>)}</section>
 
       {!phone && detail}
