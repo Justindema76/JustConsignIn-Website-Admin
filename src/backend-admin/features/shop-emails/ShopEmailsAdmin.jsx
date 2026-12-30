@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, RefreshCw, Send } from 'lucide-react';
+import { ChevronLeft, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../auth/AdminAuthContext';
 import { usePhoneDetail } from '../../hooks/usePhoneDetail';
-import ShopList, { ShopLinks } from './ShopList';
-import { OFFERS, isIn, lastContact, stepLabel, stepOf, today, usesNow } from './shopSteps';
-import ShopReplies from './ShopReplies';
+import ShopList from './ShopList';
+import ShopPage from './ShopPage';
+import { isIn, stepLabel, stepOf, today } from './shopSteps';
 import { checkShopReplies, loadShopEmails, saveShop, saveShopEmailSettings, sendShopEmail } from './shopEmails.service';
 import './shopEmails.css';
 
-const STATUSES = { draft: 'Ready to email', sent: 'Waiting for a reply', replied: 'They wrote back', demo: 'Demo booked', won: 'Customer', not_interested: 'Not interested' };
 const EDIT_FIELDS = ['email', 'email_source_url', 'draft_subject', 'draft_body', 'admin_notes', 'follow_up_on', 'offer'];
 const formOf = lead => Object.fromEntries(EDIT_FIELDS.map(key => [key, lead?.[key] || '']));
 const day = value => new Date(value).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
@@ -60,7 +59,7 @@ export default function ShopEmailsAdmin() {
   const dirty = selected && EDIT_FIELDS.some(key => (form[key] || '') !== (selected[key] || ''));
   const locked = !selected || ['sending', 'unsubscribed'].includes(selected.status);
   const canWrite = selected && ['new', 'draft'].includes(selected.status);
-  const missing = !selected ? '' : !settings.mailing_address ? 'Add your mailing address above first.'
+  const missing = !selected ? '' : !settings.mailing_address ? 'Add your mailing address first, at the bottom of the shop list.'
     : !form.email ? 'This shop has no email address. Use its contact form or phone.'
     : !form.email_source_url ? 'Add the page where the shop publishes this address.'
     : !form.draft_subject || !form.draft_body ? 'Write the email first.' : '';
@@ -95,40 +94,13 @@ export default function ShopEmailsAdmin() {
       close();
     } catch (err) { await refresh(); throw err; }
   });
-  const field = (key, label, props = {}) => <label className="wide">{label}<input value={form[key] || ''} disabled={locked} onChange={event => setForm({ ...form, [key]: event.target.value })} {...props}/></label>;
-
-  const detail = selected && <section className="site-admin-card demo-request-detail">
-        <div className="demo-request-detail-head"><div><h2>{selected.name}</h2><p>{selected.address ? `${selected.address}, ` : ''}{selected.city}</p></div><span className={`shop-step ${stepOf(selected)}`}>{stepLabel(selected)}</span></div>
-        <dl className="shop-facts">
-          <div className="wide"><dt>What I found</dt><dd>{selected.why}</dd></div>
-          <div><dt>Sells</dt><dd>{selected.sells || 'Not known yet'}</dd></div>
-          <div><dt>Uses now</dt><dd>{usesNow(selected).join(', ')}</dd></div>
-          <div><dt>Last contact</dt><dd>{lastContact(selected) || 'Not contacted yet'}</dd></div>
-        </dl>
-        <ShopLinks lead={selected}/>
-        <div className="demo-request-workflow">
-          <label>Offer them<select value={form.offer || ''} disabled={locked} onChange={event => setForm({ ...form, offer: event.target.value })}>{Object.entries(OFFERS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-          <label>Follow up on<input type="date" value={form.follow_up_on || ''} disabled={locked} onChange={event => setForm({ ...form, follow_up_on: event.target.value })}/></label>
-          {!canWrite && !locked && <label>Step<select value={selected.status} onChange={event => run('save', async () => { const { lead } = await saveShop(accessToken, { id: selected.id, status: event.target.value }); replace(lead); })}>{Object.entries(STATUSES).filter(([key]) => key !== 'draft' || !selected.sent_at).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>}
-          <label className="wide">Notes<textarea rows="3" value={form.admin_notes || ''} disabled={locked} onChange={event => setForm({ ...form, admin_notes: event.target.value })}/></label>
-        </div>
-        {selected.last_error && <div className="site-admin-alert error">Last try failed: {selected.last_error}</div>}
-        {selected.sent_at && <ShopReplies key={selected.id} lead={selected} accessToken={accessToken} mailChecks={mailChecks} onSeen={markSeen} onFound={refreshQuietly}/>}
-        <div className="demo-request-workflow">
-          {field('email', 'To', { type: 'email', disabled: !canWrite })}
-          {field('email_source_url', 'Where the shop publishes this address', { type: 'url', disabled: !canWrite })}
-          {form.email_source_url && <p className="wide shop-email-source"><a href={form.email_source_url} target="_blank" rel="noreferrer">Open that page</a>{selected.email_checked_at ? ` · Checked ${selected.email_checked_at}` : ''}</p>}
-          {field('draft_subject', 'Subject', { disabled: !canWrite })}
-          <label className="wide">Email<textarea rows="16" value={form.draft_body || ''} disabled={!canWrite} onChange={event => setForm({ ...form, draft_body: event.target.value })}/></label>
-          <p className="wide shop-email-source">Your mailing address and an unsubscribe link are added at the bottom.</p>
-          {canWrite && missing && <p className="wide shop-email-missing">{missing}</p>}
-          <div className="wide demo-request-save shop-email-actions">
-            {canWrite && <button className="site-admin-btn" type="button" onClick={send} disabled={Boolean(busy) || Boolean(missing)}><Send size={14}/> {busy === 'send' ? 'Sending…' : 'Approve and send'}</button>}
-            <button className="site-admin-btn secondary" type="button" onClick={() => run('save', async () => { await save(); setSuccess('Saved.'); })} disabled={Boolean(busy) || !dirty || locked}>Save changes</button>
-            {canWrite && <button className="site-admin-btn secondary" type="button" disabled={Boolean(busy)} onClick={() => run('save', async () => { const { lead } = await saveShop(accessToken, { id: selected.id, status: 'not_interested' }); replace(lead); close(); })}>Skip this shop</button>}
-          </div>
-        </div>
-      </section>;
+  const move = status => run('save', async () => { const { lead } = await saveShop(accessToken, { id: selected.id, ...(dirty ? form : {}), status }); replace(lead); }, true);
+  const detail = selected && <ShopPage
+    lead={selected} form={form} setField={(key, value) => setForm(now => ({ ...now, [key]: value }))}
+    busy={busy} dirty={dirty} locked={locked} canWrite={canWrite} missing={missing}
+    onSend={send} onSave={() => run('save', async () => { await save(); setSuccess('Saved.'); }, true)} onMove={move}
+    onSkip={() => run('save', async () => { const { lead } = await saveShop(accessToken, { id: selected.id, status: 'not_interested' }); replace(lead); close(); })}
+    replies={{ accessToken, mailChecks, onSeen: markSeen, onFound: refreshQuietly }}/>;
 
   const addressForm = <form id="mailing-address" className="site-admin-card shop-email-address" onSubmit={event => { event.preventDefault(); run('address', async () => { const data = await saveShopEmailSettings(accessToken, { mailing_address: address }); setSettings(data.settings); setSuccess('Mailing address saved.'); }); }}>
       <label>Your business mailing address<small>Canadian law requires it at the bottom of every email. A PO box works.</small><input value={address} onChange={event => setAddress(event.target.value)} placeholder="Street or PO box, city, province, postal code"/></label>

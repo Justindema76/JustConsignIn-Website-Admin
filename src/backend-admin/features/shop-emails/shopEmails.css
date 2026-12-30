@@ -2,30 +2,10 @@
 .shop-email-address label{flex:1;display:grid;gap:6px;font-weight:700}
 .shop-email-address small{font-weight:400;color:#5c6470}
 .shop-email-address input{width:100%;padding:10px 12px;border:1px solid #c9ced4;border-radius:8px;font:inherit;font-weight:400}
-.shop-email-status{padding:5px 9px;border-radius:999px;font-size:11px;font-weight:800;background:#eef1f4;color:#4d565f;white-space:nowrap}
-.shop-email-status.draft{background:#fff0c9;color:#704f00}
-.shop-email-status.sent{background:#e3eefb;color:#164f88}
-.shop-email-status.replied,.shop-email-status.demo,.shop-email-status.won{background:#e2f5ea;color:#14683e}
-.shop-email-status.unsubscribed{background:#fde8e5;color:#8e241c}
 .shop-email-source{margin:0;font-size:13px;color:#5c6470}
-.shop-email-missing{margin:0;font-weight:700;color:#8e241c}
-.shop-email-actions{display:flex;flex-wrap:wrap;gap:10px}
 @media(max-width:700px){.shop-email-address{flex-direction:column;align-items:stretch}}
-.shop-emails .demo-request-workflow input,.shop-emails .demo-request-workflow textarea,.shop-email-address input{box-sizing:border-box;font-weight:400}
-.shop-emails .demo-request-workflow textarea{font-size:15px;line-height:1.55}
 .shop-email-new{padding:5px 9px;border-radius:999px;font-size:11px;font-weight:800;background:#14683e;color:#fff;white-space:nowrap}
-.shop-replies{display:grid;gap:12px;margin:18px 0;padding:18px 0;border-top:1px solid #e3e7eb;border-bottom:1px solid #e3e7eb}
-.shop-replies-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
-.shop-replies-head h3{margin:0;font-size:17px}
-.shop-reply{display:grid;gap:8px;padding:14px 16px;border:1px solid #c5e6d2;border-radius:10px;background:#f1faf4}
-.shop-reply.email_out{border-color:#cfe0f3;background:#f0f6fd}
-.shop-reply.auto{border-color:#d9dee3;background:#f6f7f8}
-.shop-reply header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
-.shop-reply header span,.shop-reply small{font-size:13px;color:#5c6470}
-.shop-reply-subject{margin:0;font-weight:700}
-.shop-reply-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
 .shop-email-address{margin-top:16px}
-.demo-request-detail-head .shop-email-status{justify-self:start;align-self:flex-start}
 .shop-new-mail{display:block;width:100%;font:inherit;font-weight:600;text-align:left;cursor:pointer}
 /* Steps across the top, then areas, then one card or line per shop. */
 .shop-steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));overflow:hidden;margin-bottom:14px;border:1px solid #dfe3e8;border-radius:14px;background:#fff}
@@ -89,15 +69,6 @@ button.shop-line:hover{background:#f6f9fc}
 .shop-line strong{font-size:15px}
 .shop-line small{color:#4d5865;font-size:14px}
 .shop-line .shop-email-new{display:inline-block}
-.shop-step{flex:none;align-self:flex-start;justify-self:start;padding:5px 9px;border-radius:7px;background:#e3eefb;color:#164f88;font-size:13px;font-weight:600}
-.shop-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px;margin:18px 0 14px}
-.shop-facts .wide{grid-column:1/-1}
-.shop-facts dt{color:#4d5865;font-size:13px}
-.shop-facts dd{margin:2px 0 0;font-size:16px;line-height:1.45;overflow-wrap:anywhere}
-.shop-emails .demo-request-workflow :is(input,select){min-height:42px;font-size:15px}
-.shop-emails .demo-request-workflow label{color:#3d4348;font-size:13px;font-weight:600}
-.shop-emails .demo-request-workflow a{color:#1a5a9c}
-.shop-emails.phone-detail{max-width:820px}
 .shop-emails.phone-detail>.site-admin-page-head,.site-admin-main:has(.shop-emails.phone-detail) .site-admin-page-tabs{display:none}
 @media(max-width:1250px){.shop-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:1100px){
@@ -124,8 +95,90 @@ button.shop-line:hover{background:#f6f9fc}
   .shop-areas button{flex:none}
   .shop-facts{grid-template-columns:1fr 1fr}
 }
-.shop-reply-box{display:grid;gap:12px}
-.shop-reply-box label{display:grid;gap:6px;color:#3d4348;font-size:13px;font-weight:600;overflow-wrap:anywhere}
-.shop-reply-box textarea{box-sizing:border-box;width:100%;padding:10px 12px;border:1px solid #c9ced4;border-radius:8px;font:inherit;font-size:16px;font-weight:400;line-height:1.55;color:#202223;resize:vertical}
-.shop-reply-box textarea:focus{outline:3px solid #eaf2fb;border-color:#1f67b2}
-@media(max-width:760px){.shop-reply-box .site-admin-btn{width:100%;min-height:46px}}
+/* Stays in view, so Saved is seen however far down the page you are. */
+.shop-emails.phone-detail>.site-admin-alert:not(.shop-new-mail){position:sticky;top:68px;z-index:5}
+/* One shop: who they are, the conversation, then notes at the side. */
+.shop-page{color:#16202c;font-size:15px;line-height:1.5}
+.shop-page :is(h2,h3,h4,p,dl,dd){margin:0}
+.shop-hero{padding:26px 28px 0;overflow:hidden;border-radius:14px;background:#123a66;color:#fff}
+.shop-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.shop-hero h2{font-size:32px;line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere;text-wrap:balance}
+.shop-hero-top p{margin-top:6px;color:#d3e2f2;font-size:16px}
+.shop-hero .shop-offer{padding:6px 11px;font-size:15px}
+.shop-hero .shop-links{gap:8px;margin:18px 0 24px}
+.shop-hero .shop-links a{min-height:40px;padding:0 14px;border-radius:8px;background:#fff;color:#123a66;font-size:15px}
+.shop-hero .shop-links a:hover{background:#e3eefb;text-decoration:none}
+.shop-path{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0 -28px;background:#0c2a4c}
+.shop-path button{min-height:50px;padding:8px 12px;border:0;border-left:1px solid #28507c;background:#0c2a4c;color:#c3d5e8;font:inherit;font-weight:600;line-height:1.25;cursor:pointer}
+.shop-path button:first-child{border-left:0}
+.shop-path button:disabled{cursor:default}
+.shop-path button:not(:disabled):hover{background:#1c4a7d;color:#fff}
+.shop-path .done{background:#1c4a7d;color:#fff}
+.shop-path [aria-current]{background:#fff;color:#123a66;font-weight:700}
+.shop-closed{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:56px;margin:0 -28px;padding:8px 28px;background:#0c2a4c}
+.shop-columns{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start;margin-top:20px}
+.shop-mail,.shop-side section{border:1px solid #dfe3e8;border-radius:14px;background:#fff}
+.shop-mail{overflow:hidden}
+.shop-page h3{font-size:18px;line-height:1.3}
+.shop-mail-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:66px;padding:12px 24px;box-sizing:border-box;border-bottom:1px solid #e3e7eb}
+.shop-mail-row{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;margin:0 24px;border-bottom:1px solid #e9ecef}
+.shop-mail-row span{color:#4d5865}
+.shop-mail input,.shop-mail textarea{box-sizing:border-box;width:100%;border:0;outline:0;background:none;color:#16202c;font:inherit;font-size:16px}
+.shop-mail-row input{min-height:48px;padding:0;text-overflow:ellipsis}
+.shop-mail-row:focus-within{border-color:#1f67b2;box-shadow:0 1px 0 #1f67b2}
+.shop-mail-body{display:block;padding:22px 24px;line-height:1.65;resize:vertical;field-sizing:content;min-height:280px}
+.shop-mail-body:focus-visible,.shop-reply-box textarea:focus-visible{box-shadow:inset 0 0 0 2px #1f67b2}
+.shop-mail-foot{padding:0 24px 20px;color:#4d5865;font-size:14px}
+.shop-page p a{color:#1a5a9c}
+.shop-mail-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:16px 24px;border-top:1px solid #e3e7eb;background:#f6f8fa}
+.shop-mail-actions p{flex-basis:100%;color:#a02a1e;font-weight:600}
+.shop-page .site-admin-btn{min-height:42px;padding:0 16px;font-size:15px;font-weight:700}
+.shop-page .site-admin-btn:disabled{opacity:1;background:#dde3e9;border-color:#dde3e9;color:#5b6672;cursor:default}
+.shop-mail-none{display:grid;gap:6px;padding:24px}
+.shop-thread{display:grid;gap:18px;padding:24px}
+.shop-thread .site-admin-alert{margin:0}
+.shop-msg{justify-self:start;box-sizing:border-box;width:fit-content;max-width:86%;padding:14px 18px;border-radius:14px;background:#edf0f3}
+.shop-msg.email_out{justify-self:end;background:#dcebfb}
+.shop-msg.auto{background:#fff;border:1px dashed #b9c1ca}
+.shop-msg :is(header,summary){display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
+.shop-msg summary{cursor:pointer}
+.shop-msg summary::after{content:"Show";margin-left:auto;color:#1a5a9c;font-size:14px;font-weight:600}
+.shop-msg[open] summary::after{content:"Hide"}
+.shop-msg :is(header,summary) span{color:#4d5865;font-size:14px}
+.shop-msg h4{margin-top:12px;font-size:16px}
+.shop-msg-body{margin-top:6px;font-size:16px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.shop-msg-files{display:flex;align-items:center;gap:6px;margin-top:8px!important;color:#4d5865;font-size:14px}
+.shop-thread-note{color:#4d5865;text-align:center}
+.shop-reply-box{border-top:1px solid #e3e7eb}
+.shop-reply-box label span{display:block;padding:14px 24px 0;color:#4d5865;overflow-wrap:anywhere}
+.shop-reply-box textarea{display:block;padding:10px 24px 18px;line-height:1.6;resize:vertical;field-sizing:content;min-height:130px}
+.shop-reply-box .site-admin-alert{margin:0 24px 14px}
+.shop-reply-box>div:last-child{padding:14px 24px;border-top:1px solid #e3e7eb;background:#f6f8fa}
+.shop-side{position:sticky;top:76px;display:grid;gap:16px}
+.shop-side section{display:grid;gap:14px;padding:20px}
+.shop-side :is(textarea,input,select){box-sizing:border-box;width:100%;min-height:42px;padding:9px 11px;border:1px solid #c9ced4;border-radius:8px;background:#fff;color:#16202c;font:inherit}
+.shop-side textarea{resize:vertical;line-height:1.5}
+.shop-side :is(textarea,input,select):focus{outline:3px solid #bcd6f1;border-color:#1f67b2}
+.shop-side label{display:grid;gap:5px}
+.shop-side label span,.shop-side dt{color:#4d5865;font-size:14px}
+.shop-side dl{display:grid;gap:10px;padding-top:14px;border-top:1px solid #e3e7eb}
+.shop-side dd{overflow-wrap:anywhere}
+.shop-stop{min-height:44px;border:1px solid #e3b2ae;border-radius:8px;background:#fff;color:#a02a1e;font:inherit;font-weight:600;cursor:pointer}
+.shop-stop:hover{background:#fdf1f0}
+.shop-page button:focus-visible,.shop-page a:focus-visible,.shop-msg summary:focus-visible{outline:3px solid #7db4ea;outline-offset:2px}
+@media(max-width:1100px){.shop-columns{grid-template-columns:minmax(0,1fr)}.shop-side{position:static}}
+@media(max-width:700px){
+  .shop-hero{padding:18px 16px 0}
+  .shop-hero h2{font-size:25px}
+  .shop-hero-top{flex-direction:column;gap:10px}
+  .shop-path{margin:0 -16px}
+  .shop-path button{min-height:60px;padding:6px 4px;font-size:13px}
+  .shop-closed{margin:0 -16px;padding-inline:16px}
+  .shop-mail-head,.shop-mail-actions,.shop-reply-box>div:last-child{padding-inline:16px}
+  .shop-mail-row{margin-inline:16px}
+  .shop-mail-body,.shop-reply-box textarea,.shop-reply-box label span,.shop-mail-foot{padding-inline:16px}
+  .shop-thread{padding:16px}
+  .shop-msg{max-width:94%}
+  .shop-mail-actions .site-admin-btn,.shop-reply-box .site-admin-btn{width:100%;min-height:46px}
+  .shop-side :is(textarea,input,select){font-size:16px}
+}

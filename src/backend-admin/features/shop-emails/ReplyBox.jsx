@@ -41,8 +41,8 @@ export default function ReplyBox({ lead, accessToken, answering, onSent }) {
   };
 
   return <form className="shop-reply-box" onSubmit={send}>
-    <label>Reply to {answering.from_email}<textarea rows="7" value={draft.text} disabled={sending} onChange={event => type(event.target.value)} placeholder="Write your reply"/></label>
+    <label><span>To {answering.from_email}</span><textarea rows="5" value={draft.text} disabled={sending} onChange={event => type(event.target.value)} placeholder="Write your reply"/></label>
     {error && <div className="site-admin-alert error" role="alert">{error}</div>}
-    <div><button className="site-admin-btn" disabled={sending || !draft.text.trim()}><Send size={14}/> {sending ? 'Sending…' : 'Send reply'}</button></div>
+    <div><button className="site-admin-btn" disabled={sending || !draft.text.trim()}><Send size={16}/> {sending ? 'Sending…' : 'Send reply'}</button></div>
   </form>;
 }

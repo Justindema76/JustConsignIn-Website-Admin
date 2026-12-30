@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { Paperclip, RefreshCw } from 'lucide-react';
 import ReplyBox from './ReplyBox';
 import { loadShopReplies } from './shopEmails.service';
 
 const when = value => new Date(value).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-const TITLES = { email_in: 'Reply', email_out: 'You wrote back', auto: 'Automatic message' };
 
 // What came back after the first email: the shop's replies, and what the owner sent back from here or their mail app.
 export default function ShopReplies({ lead, accessToken, mailChecks, onSeen, onFound }) {
@@ -40,17 +39,25 @@ export default function ShopReplies({ lead, accessToken, mailChecks, onSeen, onF
     setInfo(inSentFolder ? 'Reply sent.' : 'Reply sent, but a copy couldn’t be put in your Sent folder.');
   };
 
-  return <section className="shop-replies" aria-label="Replies">
-    <div className="shop-replies-head"><h3>Replies</h3><button className="site-admin-btn secondary" type="button" onClick={() => load(true)} disabled={checking}><RefreshCw size={14}/> {checking ? 'Checking…' : 'Check for replies'}</button></div>
-    {error && <div className="site-admin-alert error" role="alert">{error}</div>}
-    {messages && !messages.length && <p className="shop-email-source">No replies yet. Email sent {when(lead.sent_at)}</p>}
-    {messages?.map(message => <article key={message.id} className={`shop-reply ${message.kind}`}>
-      <header><strong>{TITLES[message.kind]}</strong><span>{message.from_email} · {when(message.created_at)}</span></header>
-      {message.subject && <p className="shop-reply-subject">{message.subject}</p>}
-      <div className="shop-reply-body">{message.body}</div>
-      {message.attachments?.length > 0 && <small>Attached (open it in your mail app): {message.attachments.join(', ')}</small>}
-    </article>)}
-    {info && <p className="shop-email-source" role="status">{info}</p>}
+  const who = { email_in: lead.name, email_out: 'You', auto: 'Automatic message' };
+
+  return <section className="shop-mail" aria-label="Conversation">
+    <div className="shop-mail-head"><h3>Conversation</h3><button className="site-admin-btn secondary" type="button" onClick={() => load(true)} disabled={checking}><RefreshCw size={15}/> {checking ? 'Checking…' : 'Check for replies'}</button></div>
+    <div className="shop-thread">
+      <details className="shop-msg email_out" open={Boolean(messages) && !answering}>
+        <summary><strong>You</strong><span>First email, {when(lead.sent_at)}</span></summary>
+        <h4>{lead.draft_subject}</h4>
+        <div className="shop-msg-body">{lead.draft_body}</div>
+      </details>
+      {messages?.map(message => <article key={message.id} className={`shop-msg ${message.kind}`}>
+        <header><strong>{who[message.kind]}</strong><span>{when(message.created_at)}</span></header>
+        <div className="shop-msg-body">{message.body}</div>
+        {message.attachments?.length > 0 && <p className="shop-msg-files"><Paperclip size={14}/> {message.attachments.join(', ')} (open in your mail app)</p>}
+      </article>)}
+      {messages && !answering && <p className="shop-thread-note">Nothing back from them yet.</p>}
+      {error && <div className="site-admin-alert error" role="alert">{error}</div>}
+      {info && <p className="shop-thread-note" role="status">{info}</p>}
+    </div>
     {answering && lead.status !== 'unsubscribed' && <ReplyBox lead={lead} accessToken={accessToken} answering={answering} onSent={sent}/>}
   </section>;
 }
