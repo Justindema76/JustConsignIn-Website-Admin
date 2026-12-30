@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Mail, RefreshCw, Send, StickyNote } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Mail, Paperclip, RefreshCw, Send, StickyNote } from 'lucide-react';
 import { addDemoRequestNote, loadDemoRequestMessages, sendDemoRequestEmail } from '../demoRequests.service';
 import { buildConversation, emailDraft } from '../conversation';
 import { loadDraft, saveDraft } from '../drafts';
-import './DemoRequestConversation.css';
 
 function when(value) {
   const date = new Date(value);
@@ -12,15 +11,22 @@ function when(value) {
   return date.toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', ...year });
 }
 
+const LONG = 600;
+
+// Your own long emails start folded, so their replies and the reply box stay close together.
 function Message({ item }) {
-  return <div className={`demo-chat-msg ${item.kind}${item.failed ? ' failed' : ''}`}>
-    <div className="demo-chat-meta"><b>{item.author}</b><span>{item.label}</span><small>{when(item.at)}</small></div>
-    {item.subject && <p className="demo-chat-subject">{item.subject}</p>}
-    <p className="demo-chat-body">{item.body}</p>
-    {item.copies?.length > 0 && <p className="demo-chat-extra">{item.copies.join(', ')}</p>}
-    {item.files?.length > 0 && <p className="demo-chat-extra">Files: {item.files.join(', ')}</p>}
-    {item.failed && item.error && <p className="demo-chat-extra">{item.error}</p>}
-  </div>;
+  const long = item.kind === 'out' && item.body.length > LONG;
+  const [whole, setWhole] = useState(false);
+  const side = { in: 'email_in', out: 'email_out', note: 'note' }[item.kind];
+  return <article className={`shop-msg ${side}${item.failed ? ' failed' : ''}`}>
+    <header><strong>{item.kind === 'in' ? item.author : 'You'}</strong><span>{[item.label, when(item.at)].filter(Boolean).join(', ')}</span></header>
+    {item.subject && <h4>{item.subject}</h4>}
+    <div className={`shop-msg-body${long && !whole ? ' folded' : ''}`}>{item.body}</div>
+    {long && <button type="button" className="demo-more" aria-expanded={whole} onClick={() => setWhole(!whole)}>{whole ? 'Show less' : 'Show the whole email'}</button>}
+    {item.copies?.length > 0 && <p className="shop-msg-files">{item.copies.join(', ')}</p>}
+    {item.files?.length > 0 && <p className="shop-msg-files"><Paperclip size={14}/> {item.files.join(', ')}</p>}
+    {item.failed && item.error && <p className="shop-msg-files">{item.error}</p>}
+  </article>;
 }
 
 // Mounted fresh for each request, so a half-written email can never move to another person.
@@ -36,7 +42,6 @@ export default function DemoRequestConversation({ request, accessToken, emails, 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
-  const list = useRef(null);
 
   const items = useMemo(() => buildConversation(request, emails, messages), [request, emails, messages]);
   const draft = useMemo(() => emailDraft(request, emails), [request, emails]);
@@ -63,7 +68,6 @@ export default function DemoRequestConversation({ request, accessToken, emails, 
 
   useEffect(() => { load(false); }, [request.id, request.reply_unseen]);
   useEffect(() => { saveDraft(request.id, { edited, copies, note }); }, [request.id, edited, copies, note]);
-  useEffect(() => { if (list.current) list.current.scrollTop = list.current.scrollHeight; }, [items.length]);
 
   const send = async () => {
     setBusy(true);
@@ -89,39 +93,36 @@ export default function DemoRequestConversation({ request, accessToken, emails, 
     }
   };
 
-  return <section className="demo-chat">
-    <div className="demo-chat-head">
-      <h3>Conversation</h3>
-      <button className="site-admin-btn secondary small" type="button" onClick={() => load(true)} disabled={checking}><RefreshCw size={14}/> {checking ? 'Checking…' : 'Check for replies'}</button>
-    </div>
-    <p className="demo-chat-hint">Every email, reply and note, in order.</p>
-
-    <div className="demo-chat-list" ref={list}>
+  const writing = mode === 'email';
+  return <section className="shop-mail" aria-label="Conversation">
+    <div className="shop-mail-head"><h3>Conversation</h3><button className="site-admin-btn secondary" type="button" onClick={() => load(true)} disabled={checking}><RefreshCw size={15}/> {checking ? 'Checking…' : 'Check for replies'}</button></div>
+    <div className="shop-thread">
       {items.map(item => <Message key={item.id} item={item}/>)}
-      {emailsLoading && <p className="demo-chat-hint">Loading emails…</p>}
+      {emailsLoading && <p className="shop-thread-note">Loading emails…</p>}
+      {info && <p className="shop-thread-note" role="status">{info}</p>}
     </div>
 
-    {error && <div className="site-admin-alert error">{error}</div>}
-    {info && <p className="demo-chat-info" role="status">{info}</p>}
-
-    <div className="demo-chat-tabs">
-      <button type="button" className={mode === 'email' ? 'on' : ''} aria-pressed={mode === 'email'} onClick={() => setMode('email')}><Mail size={14}/> Email {first}</button>
-      <button type="button" className={mode === 'note' ? 'on' : ''} aria-pressed={mode === 'note'} onClick={() => setMode('note')}><StickyNote size={14}/> Note</button>
-    </div>
-
-    <div className="demo-chat-compose">
-      {mode === 'email' ? <>
-        <input aria-label="Subject" value={email.subject} maxLength="240" onChange={event => setEdited({ ...email, subject: event.target.value })}/>
-        {copies ? <div className="demo-chat-copies">
-          <input aria-label="CC" placeholder="CC" value={copies.cc} autoCapitalize="none" onChange={event => setCopies({ ...copies, cc: event.target.value })}/>
-          <input aria-label="BCC" placeholder="BCC" value={copies.bcc} autoCapitalize="none" onChange={event => setCopies({ ...copies, bcc: event.target.value })}/>
-        </div> : <button type="button" className="demo-chat-link" onClick={() => setCopies({ cc: '', bcc: '' })}>Add CC or BCC</button>}
-        <textarea aria-label="Message" rows="10" maxLength="12000" value={email.message} onChange={event => setEdited({ ...email, message: event.target.value })}/>
-        {!unchanged && email.message.trim() && <p className="demo-chat-hint">Not sent yet. Saved in this browser.</p>}
-      </> : <textarea aria-label="Note" rows="4" maxLength="8000" value={note} onChange={event => setNote(event.target.value)} placeholder={`Private note. ${first} never sees it. Phone call? Write what was said.`}/>}
-      <button className="site-admin-btn demo-chat-send" type="button" onClick={send} disabled={busy || (mode === 'note' ? !note.trim() : unchanged || !email.subject.trim() || !email.message.trim())}>
-        {mode === 'email' ? <Send size={14}/> : <StickyNote size={14}/>} {busy ? (mode === 'email' ? 'Sending…' : 'Saving…') : mode === 'email' ? `Send to ${request.email}` : 'Save note'}
-      </button>
+    <div className="demo-compose">
+      <div className="demo-tabs" role="group" aria-label="Write">
+        <button type="button" aria-pressed={writing} onClick={() => setMode('email')}><Mail size={16}/> Email {first}</button>
+        <button type="button" aria-pressed={!writing} onClick={() => setMode('note')}><StickyNote size={16}/> Private note</button>
+      </div>
+      {writing ? <>
+        <div className="shop-mail-row demo-to"><span>To</span><b>{request.email}</b>{!copies && <button type="button" className="demo-more" onClick={() => setCopies({ cc: '', bcc: '' })}>Add CC or BCC</button>}</div>
+        {copies && <>
+          <label className="shop-mail-row"><span>CC</span><input value={copies.cc} autoCapitalize="none" onChange={event => setCopies({ ...copies, cc: event.target.value })}/></label>
+          <label className="shop-mail-row"><span>BCC</span><input value={copies.bcc} autoCapitalize="none" onChange={event => setCopies({ ...copies, bcc: event.target.value })}/></label>
+        </>}
+        <label className="shop-mail-row"><span>Subject</span><input value={email.subject} maxLength="240" onChange={event => setEdited({ ...email, subject: event.target.value })}/></label>
+        <textarea className="shop-mail-body" aria-label="Message" rows="8" maxLength="12000" value={email.message} onChange={event => setEdited({ ...email, message: event.target.value })}/>
+      </> : <textarea className="shop-mail-body" aria-label="Note" rows="6" maxLength="8000" value={note} onChange={event => setNote(event.target.value)} placeholder={`${first} never sees this. Phone call? Write what was said.`}/>}
+      {error && <div className="site-admin-alert error" role="alert">{error}</div>}
+      <div className="shop-mail-actions">
+        <button className="site-admin-btn" type="button" onClick={send} disabled={busy || (writing ? unchanged || !email.subject.trim() || !email.message.trim() : !note.trim())}>
+          {writing ? <Send size={16}/> : <StickyNote size={16}/>} {busy ? (writing ? 'Sending…' : 'Saving…') : writing ? 'Send email' : 'Save note'}
+        </button>
+        {writing && !unchanged && email.message.trim() && <span>Not sent yet. Kept in this browser.</span>}
+      </div>
     </div>
   </section>;
 }
