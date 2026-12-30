@@ -1,7 +1,7 @@
 import { requireWebsiteOwner } from '../_lib/websiteAdmin.js';
 import { supabaseAnon, supabaseUrl, supabaseUserRest } from '../_lib/supabase.js';
 
-const LEAD_SELECT = 'id,legacy_key,name,website,city,email,email_source_url,email_checked_at,on_shopify,current_tool,why,offer,sells,reach,nearby,score,status,draft_subject,draft_body,sent_at,last_error,admin_notes,unsubscribed_at,updated_at,replied_at,reply_unseen';
+const LEAD_SELECT = 'id,legacy_key,name,website,city,email,email_source_url,email_checked_at,on_shopify,current_tool,why,area,offer,sells,phone,address,facebook_url,contact_url,follow_up_on,score,status,draft_subject,draft_body,sent_at,last_error,admin_notes,unsubscribed_at,updated_at,replied_at,reply_unseen';
 const EDITABLE_STATUSES = new Set(['new', 'draft', 'sent', 'replied', 'demo', 'won', 'not_interested']);
 const clean = (value, max = 4000) => String(value ?? '').trim().slice(0, max);
 const validUuid = value => /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
@@ -48,6 +48,10 @@ export default async function handler(req, res) {
       if ('admin_notes' in body) values.admin_notes = clean(body.admin_notes, 8000);
       if ('email' in body) values.email = clean(body.email, 320) || null;
       if ('email_source_url' in body) values.email_source_url = clean(body.email_source_url, 1000) || null;
+      if ('follow_up_on' in body) {
+        values.follow_up_on = clean(body.follow_up_on, 10) || null;
+        if (values.follow_up_on && !/^\d{4}-\d{2}-\d{2}$/.test(values.follow_up_on)) return res.status(400).json({ error: 'Enter a valid follow-up date.' });
+      }
       if ('status' in body) {
         if (!EDITABLE_STATUSES.has(body.status)) return res.status(400).json({ error: 'Invalid status.' });
         values.status = body.status;

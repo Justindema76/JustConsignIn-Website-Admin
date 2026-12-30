@@ -1,59 +1,92 @@
-import { useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { Facebook, Globe, LayoutGrid, List, Mail, MessageSquare, Phone, Search } from 'lucide-react';
+import { AREAS, OFFERS, OTHER, STEPS, areaOf, isDue, isIn, lastContact, shortDate, stepLabel, stepOf, usesNow } from './shopSteps';
 
-// What to offer a shop. The to-do list is split up this way.
-export const OFFERS = {
-  redesign: { label: 'Website redesign', title: 'Redesign their website', copy: 'They have a website, but it needs work. Offer the redesign first, then your app.' },
-  new_site: { label: 'New website', title: 'Build them a website', copy: 'No website, or it doesn’t work.' },
-  app: { label: 'Your app', title: 'Offer your app', copy: 'Their website is already good.' },
-};
-
-export const usesNow = lead => [
-  lead.on_shopify ? 'Shopify' : lead.website && !lead.website.includes('facebook.com') ? 'Not on Shopify' : 'No website',
-  lead.current_tool,
-].filter(Boolean);
-
-const isReady = lead => lead.status === 'draft';
-// Ready ones first, then the ones close to home.
-const byNext = (a, b) => isReady(b) - isReady(a) || Boolean(b.nearby) - Boolean(a.nearby) || b.score - a.score || a.name.localeCompare(b.name);
-const byNewest = (a, b) => Boolean(b.reply_unseen) - Boolean(a.reply_unseen) || String(b.sent_at || '').localeCompare(String(a.sent_at || ''));
-const date = value => new Date(value).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
-
-const SHOW = [
-  ['all', 'All', () => true],
-  ['ready', 'Ready to send', isReady],
-  ['address', 'Needs an email address', lead => lead.status === 'new' && !lead.email],
-  ['check', 'Check first', lead => lead.status === 'new' && Boolean(lead.email)],
-  ['near', 'Near you', lead => lead.nearby],
+const LINKS = [
+  ['website', 'Website', Globe, lead => (lead.website?.includes('facebook.com') ? '' : lead.website)],
+  ['facebook', 'Facebook', Facebook, lead => lead.facebook_url],
+  ['contact', 'Contact form', MessageSquare, lead => lead.contact_url],
 ];
+export function ShopLinks({ lead }) {
+  return <div className="shop-links">
+    {LINKS.map(([key, label, Icon, url]) => url(lead) && <a key={key} href={url(lead)} target="_blank" rel="noreferrer"><Icon size={14}/> {label}</a>)}
+    {lead.phone && <a href={`tel:${lead.phone}`}><Phone size={14}/> {lead.phone}</a>}
+  </div>;
+}
 
-function Table({ leads, showOffer, labelOf, onOpen }) {
+const NEXT = { ready: 'Read and send', talking: 'Read replies' };
+const nextOf = lead => NEXT[stepOf(lead)] || 'Open';
+const byOrder = (a, b) => Boolean(b.reply_unseen) - Boolean(a.reply_unseen) || Boolean(isDue(b)) - Boolean(isDue(a)) || b.score - a.score || a.name.localeCompare(b.name);
+
+function Dates({ lead }) {
+  const contact = lastContact(lead);
+  return <>{lead.reply_unseen && <b className="shop-email-new">New mail</b>}{contact && <span>{contact}</span>}{lead.follow_up_on && <span className={isDue(lead) ? 'due' : ''}>Follow up {shortDate(lead.follow_up_on)}</span>}</>;
+}
+
+function Card({ lead, showStep, onOpen, onContacted }) {
+  const step = stepOf(lead);
+  return <article className="shop-card">
+    <div className="shop-card-top"><h4>{lead.name}</h4><span className={`shop-offer ${lead.offer}`}>{OFFERS[lead.offer]}</span></div>
+    <p className="shop-card-where">{lead.address ? `${lead.address}, ` : ''}{lead.city}</p>
+    <p className="shop-card-why">{lead.why}</p>
+    <dl><div><dt>Sells</dt><dd>{lead.sells || 'Not known yet'}</dd></div><div><dt>Uses now</dt><dd>{usesNow(lead).join(', ')}</dd></div>{lead.email && <div><dt>Email</dt><dd>{lead.email}</dd></div>}</dl>
+    <ShopLinks lead={lead}/>
+    <div className="shop-card-dates">{showStep && <b>{stepLabel(lead)}</b>}<Dates lead={lead}/></div>
+    <div className="shop-card-foot">
+      <button className={`site-admin-btn ${step === 'ready' ? '' : 'secondary'}`} type="button" onClick={() => onOpen(lead.id)}>{step === 'ready' && <Mail size={14}/>} {nextOf(lead)}</button>
+      {!['closed', 'won'].includes(step) && <label><input type="checkbox" checked={['waiting', 'talking'].includes(step)} disabled={Boolean(lead.sent_at) || step === 'talking'} onChange={event => onContacted(lead, event.target.checked)}/> Contacted</label>}
+    </div>
+  </article>;
+}
+
+function Table({ leads, onOpen }) {
   return <div className="site-admin-card shop-table">
-    <div className="shop-line shop-line-head" aria-hidden="true"><span>Shop</span><span>What I found</span><span>They use now</span><span>How to reach them</span><span>Status</span><span/></div>
+    <div className="shop-line shop-line-head" aria-hidden="true"><span>Shop</span><span>Offer them</span><span>What I found</span><span>Uses now</span><span>Reach them</span><span>Step</span></div>
     {leads.map(lead => <button key={lead.id} type="button" className="shop-line" onClick={() => onOpen(lead.id)}>
-      <span className="shop-line-name"><strong>{lead.name}</strong><small>{lead.city}{lead.nearby && <em>Near you</em>}</small><small>{lead.sells}</small></span>
-      <span className="shop-line-why">{showOffer && <b>{OFFERS[lead.offer]?.label}</b>}{lead.why}</span>
-      <span className="shop-line-uses" data-label="They use now">{usesNow(lead).map(item => <span key={item}>{item}</span>)}</span>
-      <span className="shop-line-reach" data-label="How to reach them">{lead.email && <span>{lead.email}</span>}{lead.reach && <span>{lead.reach}</span>}{!lead.email && !lead.reach && 'Nothing found yet'}</span>
-      <span className="shop-line-status">{lead.reply_unseen && <span className="shop-email-new">New mail</span>}<span className={`shop-email-status ${lead.status}`}>{labelOf(lead)}</span>{lead.sent_at && <small>{date(lead.sent_at)}</small>}</span>
-      <ChevronRight size={18} className="shop-line-go"/>
+      <span><strong>{lead.name}</strong><small>{lead.city}</small></span>
+      <span>{OFFERS[lead.offer]}</span>
+      <span className="shop-line-why">{lead.why}</span>
+      <span data-label="Uses now">{usesNow(lead).map(item => <span key={item}>{item}</span>)}</span>
+      <span data-label="Reach them">{[lead.email, lead.phone].filter(Boolean).map(item => <span key={item}>{item}</span>)}{!lead.email && !lead.phone && (lead.contact_url ? 'Contact form' : 'Nothing found yet')}</span>
+      <span className="shop-line-step"><b>{stepLabel(lead)}</b><Dates lead={lead}/></span>
     </button>)}
   </div>;
 }
 
-export default function ShopList({ leads, grouped, labelOf, onOpen }) {
-  const [show, setShow] = useState('all');
-  if (!grouped) return <Table leads={[...leads].sort(byNewest)} showOffer labelOf={labelOf} onOpen={onOpen}/>;
-  const rows = leads.filter(SHOW.find(([key]) => key === show)[2]);
+// The page keeps `view` so it is still set when you come back from a shop.
+export default function ShopList({ leads, view, setView, onOpen, onContacted }) {
+  const set = values => setView(now => ({ ...now, ...values }));
+  const count = key => leads.filter(lead => isIn(lead, key)).length;
+  const words = view.search.trim().toLowerCase();
+  // A search looks through every shop, whatever step or area is picked.
+  const matches = lead => [lead.name, lead.city, lead.address, lead.sells, lead.why, lead.current_tool, lead.email, lead.phone].join(' ').toLowerCase().includes(words);
+  const inStep = leads.filter(lead => (words ? matches(lead) : isIn(lead, view.step)) && (!view.offer || lead.offer === view.offer));
+  const shown = words || view.area === 'all' ? inStep : inStep.filter(lead => areaOf(lead) === view.area);
+  const step = [...STEPS, ...OTHER].find(item => item.key === view.step);
+  const pick = key => set({ step: key, area: 'all', search: '' });
+
   return <>
-    <div className="shop-show" role="group" aria-label="Show">{SHOW.map(([key, label, test]) => <button key={key} type="button" aria-pressed={show === key} onClick={() => setShow(key)}>{label} <span>{leads.filter(test).length}</span></button>)}</div>
-    {Object.entries(OFFERS).map(([key, { title, copy }]) => {
-      const group = rows.filter(lead => lead.offer === key).sort(byNext);
-      return group.length > 0 && <section key={key} className="shop-group">
-        <h2>{title} <span>{group.length}</span></h2><p>{copy}</p>
-        <Table leads={group} labelOf={labelOf} onOpen={onOpen}/>
+    <div className="shop-steps" role="group" aria-label="Steps">{STEPS.map(({ key, label }) => <button key={key} type="button" aria-pressed={!words && view.step === key} onClick={() => pick(key)}><strong>{count(key)}</strong><span>{label}</span></button>)}</div>
+
+    <div className="shop-tools">
+      <div className="shop-other" role="group" aria-label="More lists">{OTHER.map(({ key, label }) => <button key={key} type="button" aria-pressed={!words && view.step === key} onClick={() => pick(key)}>{label} <span>{count(key)}</span></button>)}</div>
+      <label className="shop-search"><Search size={16}/><input type="search" value={view.search} onChange={event => set({ search: event.target.value })} placeholder="Search all shops" aria-label="Search all shops"/></label>
+      <select value={view.offer} onChange={event => set({ offer: event.target.value })} aria-label="What to offer"><option value="">Any offer</option>{Object.entries(OFFERS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
+      <div className="shop-layout" role="group" aria-label="Show as"><button type="button" aria-pressed={view.layout === 'cards'} onClick={() => set({ layout: 'cards' })}><LayoutGrid size={15}/> Cards</button><button type="button" aria-pressed={view.layout === 'list'} onClick={() => set({ layout: 'list' })}><List size={15}/> List</button></div>
+    </div>
+
+    {!words && <div className="shop-areas" role="group" aria-label="Area">{[['all', 'All areas'], ...AREAS].map(([key, label]) => {
+      const total = key === 'all' ? inStep.length : inStep.filter(lead => areaOf(lead) === key).length;
+      return (total > 0 || key === 'all' || key === view.area) && <button key={key} type="button" aria-pressed={view.area === key} onClick={() => set({ area: key })}>{label} <span>{total}</span></button>;
+    })}</div>}
+
+    <div className="shop-list-head"><h2>{words ? `Search: ${view.search.trim()}` : step.label}</h2><p>{words ? `${shown.length} found` : step.copy}</p></div>
+    {!shown.length && <div className="site-admin-card site-admin-empty large">{words ? 'No shop matches that.' : 'No shops here right now.'}</div>}
+    {AREAS.map(([key, label]) => {
+      const group = shown.filter(lead => areaOf(lead) === key).sort(byOrder);
+      return group.length > 0 && <section key={key} className="shop-area">
+        <h3>{label}</h3>
+        {view.layout === 'list' ? <Table leads={group} onOpen={onOpen}/> : <div className="shop-cards">{group.map(lead => <Card key={lead.id} lead={lead} showStep={Boolean(words) || ['all', 'due'].includes(view.step)} onOpen={onOpen} onContacted={onContacted}/>)}</div>}
       </section>;
     })}
-    {!rows.length && <div className="site-admin-card site-admin-empty large">No shops here.</div>}
   </>;
 }

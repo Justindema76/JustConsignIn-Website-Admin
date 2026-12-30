@@ -1,19 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, RefreshCw, Send } from 'lucide-react';
 import { useAuth } from '../../auth/AdminAuthContext';
 import { usePhoneDetail } from '../../hooks/usePhoneDetail';
-import ShopList, { OFFERS, usesNow } from './ShopList';
+import ShopList, { ShopLinks } from './ShopList';
+import { OFFERS, isIn, lastContact, stepLabel, stepOf, today, usesNow } from './shopSteps';
 import ShopReplies from './ShopReplies';
 import { checkShopReplies, loadShopEmails, saveShop, saveShopEmailSettings, sendShopEmail } from './shopEmails.service';
 import './shopEmails.css';
 
-const LABELS = { new: 'No email yet', draft: 'Ready to send', sending: 'Sending', sent: 'Sent', replied: 'Replied', demo: 'Demo booked', won: 'Customer', not_interested: 'Not interested', unsubscribed: 'Unsubscribed' };
-// Written, but not ready: no published address yet, or something to check first (see its notes).
-const labelOf = lead => lead.status === 'new' && lead.draft_body ? (lead.email ? 'Check first' : 'Needs an email address') : LABELS[lead.status];
-const FILTERS = { todo: ['new', 'draft', 'sending'], sent: ['sent', 'replied', 'demo', 'won'], closed: ['not_interested', 'unsubscribed'] };
-const EDIT_FIELDS = ['email', 'email_source_url', 'draft_subject', 'draft_body', 'admin_notes'];
+const STATUSES = { draft: 'Ready to email', sent: 'Waiting for a reply', replied: 'They wrote back', demo: 'Demo booked', won: 'Customer', not_interested: 'Not interested' };
+const EDIT_FIELDS = ['email', 'email_source_url', 'draft_subject', 'draft_body', 'admin_notes', 'follow_up_on'];
 const formOf = lead => Object.fromEntries(EDIT_FIELDS.map(key => [key, lead?.[key] || '']));
-const host = url => { try { return new URL(url).host.replace(/^www\./, ''); } catch { return url; } };
 const day = value => new Date(value).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
 
 export default function ShopEmailsAdmin() {
@@ -21,16 +18,15 @@ export default function ShopEmailsAdmin() {
   const [leads, setLeads] = useState([]);
   const [settings, setSettings] = useState({});
   const [address, setAddress] = useState('');
-  const [filter, setFilter] = useState('todo');
+  const [view, setView] = useState({ step: 'ready', area: 'all', offer: '', search: '', layout: 'cards' });
   const [form, setForm] = useState({});
   const [busy, setBusy] = useState('loading');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const { openId, open, close } = usePhoneDetail({ always: true });
-  // Going back from a shop lands on the tab it sits in.
-  const show = lead => setFilter(Object.keys(FILTERS).find(key => FILTERS[key].includes(lead.status)) || 'todo');
+  // Opened from a link: going back lands on the step that shop is in.
   const hasLeads = leads.length > 0;
-  useEffect(() => { const lead = leads.find(row => row.id === openId); if (lead) show(lead); }, [hasLeads, openId]);
+  useEffect(() => { const lead = leads.find(row => row.id === openId); if (lead) setView(now => (now.search || isIn(lead, now.step) ? now : { ...now, step: stepOf(lead), area: 'all', offer: '' })); }, [hasLeads, openId]);
 
   const refresh = useCallback(async () => {
     if (!accessToken) return;
@@ -56,9 +52,8 @@ export default function ShopEmailsAdmin() {
       .catch(() => {});
   }, [accessToken, refreshQuietly]);
 
-  const shown = leads.filter(lead => FILTERS[filter].includes(lead.status));
   const selected = leads.find(lead => lead.id === openId) || null;
-  const sentToday = leads.filter(lead => lead.sent_at && day(lead.sent_at) === day(Date.now())).length;
+  const sentToday = leads.filter(lead => lead.sent_at && day(lead.sent_at) === today()).length;
   const limit = settings.daily_limit || 5;
   useEffect(() => { setForm(formOf(selected)); }, [selected?.id, selected?.updated_at]);
 
@@ -71,11 +66,19 @@ export default function ShopEmailsAdmin() {
     : !form.draft_subject || !form.draft_body ? 'Write the email first.' : '';
 
   const replace = lead => setLeads(rows => rows.map(row => row.id === lead.id ? { ...row, ...lead } : row));
-  const run = async (name, work) => {
+  const run = async (name, work, stay = false) => {
     setBusy(name); setError(''); setSuccess('');
-    try { await work(); } catch (err) { setError(err.message); } finally { setBusy(''); window.scrollTo(0, 0); }
+    try { await work(); } catch (err) { setError(err.message); } finally { setBusy(''); if (!stay) window.scrollTo(0, 0); }
   };
   const backToList = () => { if (!dirty || window.confirm('Leave without saving your changes?')) close(); };
+  // Called, visited or messaged them some other way. Unticking puts the shop back where it was.
+  const before = useRef({});
+  const contacted = (lead, ticked) => run('save', async () => {
+    if (ticked) before.current[lead.id] = lead.status;
+    const { lead: saved } = await saveShop(accessToken, { id: lead.id, status: ticked ? 'sent' : before.current[lead.id] || 'new' });
+    replace(saved);
+    setSuccess(ticked ? `${lead.name} moved to Waiting for a reply.` : `${lead.name} moved back to ${stepLabel(saved)}.`);
+  }, true);
   const save = async () => {
     const ready = form.draft_subject && form.draft_body;
     const { lead } = await saveShop(accessToken, { id: selected.id, ...form, ...(canWrite ? { status: ready ? 'draft' : 'new' } : {}) });
@@ -95,15 +98,20 @@ export default function ShopEmailsAdmin() {
   const field = (key, label, props = {}) => <label className="wide">{label}<input value={form[key] || ''} disabled={locked} onChange={event => setForm({ ...form, [key]: event.target.value })} {...props}/></label>;
 
   const detail = selected && <section className="site-admin-card demo-request-detail">
-        <div className="demo-request-detail-head"><div><h2>{selected.name}</h2><p>{selected.city}{selected.nearby ? ' · Near you' : ''}</p></div><span className={`shop-email-status ${selected.status}`}>{labelOf(selected)}</span></div>
+        <div className="demo-request-detail-head"><div><h2>{selected.name}</h2><p>{selected.address ? `${selected.address}, ` : ''}{selected.city}</p></div><span className={`shop-step ${stepOf(selected)}`}>{stepLabel(selected)}</span></div>
         <dl className="shop-facts">
           <div className="wide"><dt>What I found</dt><dd>{selected.why}</dd></div>
-          <div><dt>Offer them</dt><dd>{OFFERS[selected.offer]?.label}</dd></div>
-          <div><dt>They sell</dt><dd>{selected.sells || 'Not known yet'}</dd></div>
-          <div><dt>They use now</dt><dd>{usesNow(selected).join(', ')}</dd></div>
-          <div><dt>Other ways to reach them</dt><dd>{selected.reach || 'None found yet'}</dd></div>
-          {selected.website && <div className="wide"><dt>Website</dt><dd><a href={selected.website} target="_blank" rel="noreferrer">{host(selected.website)}</a></dd></div>}
+          <div><dt>Offer them</dt><dd>{OFFERS[selected.offer]}</dd></div>
+          <div><dt>Sells</dt><dd>{selected.sells || 'Not known yet'}</dd></div>
+          <div><dt>Uses now</dt><dd>{usesNow(selected).join(', ')}</dd></div>
+          <div><dt>Last contact</dt><dd>{lastContact(selected) || 'Not contacted yet'}</dd></div>
         </dl>
+        <ShopLinks lead={selected}/>
+        <div className="demo-request-workflow">
+          <label>Follow up on<input type="date" value={form.follow_up_on || ''} disabled={locked} onChange={event => setForm({ ...form, follow_up_on: event.target.value })}/></label>
+          {!canWrite && !locked && <label>Step<select value={selected.status} onChange={event => run('save', async () => { const { lead } = await saveShop(accessToken, { id: selected.id, status: event.target.value }); replace(lead); })}>{Object.entries(STATUSES).filter(([key]) => key !== 'draft' || !selected.sent_at).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>}
+          <label className="wide">Notes<textarea rows="3" value={form.admin_notes || ''} disabled={locked} onChange={event => setForm({ ...form, admin_notes: event.target.value })}/></label>
+        </div>
         {selected.last_error && <div className="site-admin-alert error">Last try failed: {selected.last_error}</div>}
         {selected.sent_at && <ShopReplies key={selected.id} lead={selected} accessToken={accessToken} mailChecks={mailChecks} onSeen={markSeen} onFound={refreshQuietly}/>}
         <div className="demo-request-workflow">
@@ -113,8 +121,6 @@ export default function ShopEmailsAdmin() {
           {field('draft_subject', 'Subject', { disabled: !canWrite })}
           <label className="wide">Email<textarea rows="16" value={form.draft_body || ''} disabled={!canWrite} onChange={event => setForm({ ...form, draft_body: event.target.value })}/></label>
           <p className="wide shop-email-source">Your mailing address and an unsubscribe link are added at the bottom.</p>
-          {!canWrite && !locked && <label>Status<select value={selected.status} onChange={event => run('save', async () => { const { lead } = await saveShop(accessToken, { id: selected.id, status: event.target.value }); replace(lead); })}>{(selected.sent_at ? ['sent', 'replied', 'demo', 'won', 'not_interested'] : ['draft', 'not_interested']).map(key => <option key={key} value={key}>{LABELS[key]}</option>)}</select></label>}
-          <label className="wide">Notes<textarea rows="3" value={form.admin_notes || ''} disabled={locked} onChange={event => setForm({ ...form, admin_notes: event.target.value })}/></label>
           {canWrite && missing && <p className="wide shop-email-missing">{missing}</p>}
           <div className="wide demo-request-save shop-email-actions">
             {canWrite && <button className="site-admin-btn" type="button" onClick={send} disabled={Boolean(busy) || Boolean(missing)}><Send size={14}/> {busy === 'send' ? 'Sending…' : 'Approve and send'}</button>}
@@ -131,7 +137,7 @@ export default function ShopEmailsAdmin() {
 
   return <div className={`shop-emails${selected ? ' phone-detail' : ''}`}>
     <div className="site-admin-page-head">
-      <div><p className="site-admin-eyebrow">Leads</p><h1>Shops to email</h1><p>Click a shop to read its email and send it. Nothing goes out on its own.</p></div>
+      <div><p className="site-admin-eyebrow">Leads</p><h1>Shops to email</h1><p>Pick a step, then open a shop. Nothing goes out on its own. {hasLeads && `${sentToday} sent today, ${Math.max(0, limit - sentToday)} left.`}</p></div>
       <button className="site-admin-btn secondary" type="button" onClick={refresh} disabled={Boolean(busy)}><RefreshCw size={15}/> Refresh</button>
     </div>
     {error && <div className="site-admin-alert error" role="alert">{error}</div>}
@@ -142,9 +148,7 @@ export default function ShopEmailsAdmin() {
     {!selected ? <>
     {!settings.mailing_address && busy !== 'loading' && addressForm}
 
-    <div className="shop-email-filters">{[['todo', 'To do'], ['sent', 'Sent'], ['closed', 'Closed']].map(([key, label]) => <button key={key} type="button" aria-pressed={filter === key} className={`site-admin-btn ${filter === key ? '' : 'secondary'}`} onClick={() => setFilter(key)}>{label} ({leads.filter(lead => FILTERS[key].includes(lead.status)).length})</button>)}{leads.length > 0 && <span className="shop-email-left">{sentToday} sent today, {Math.max(0, limit - sentToday)} left</span>}</div>
-
-    {busy === 'loading' && !leads.length ? <div className="site-admin-card site-admin-empty large">Loading shops…</div> : !shown.length ? <div className="site-admin-card site-admin-empty large">No shops here.</div> : <ShopList leads={shown} grouped={filter === 'todo'} labelOf={labelOf} onOpen={open}/>}
+    {busy === 'loading' && !leads.length ? <div className="site-admin-card site-admin-empty large">Loading shops…</div> : <ShopList leads={leads} view={view} setView={setView} onOpen={open} onContacted={contacted}/>}
     {settings.mailing_address && addressForm}
     </> : <><button className="site-admin-back" type="button" onClick={backToList}><ChevronLeft size={18}/> All shops</button>{detail}</>}
   </div>;
