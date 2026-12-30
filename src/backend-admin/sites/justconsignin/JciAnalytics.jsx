@@ -6,7 +6,7 @@ import { Bars, Kpi, Split, TrafficChart } from '../../features/analytics/Sunwing
 import '../../features/analytics/analytics.css';
 
 // JustConsignIn Analytics, all on one page:
-// website visitors (Google Analytics), Google search (Search Console), YouTube (JustConsignIn playlist only), Facebook Page and Instagram.
+// website visitors (Google Analytics), Google search (Search Console), YouTube (JustConsignIn playlist only), Facebook Page, Instagram and TikTok.
 
 const PERIODS = [[7, '7 days'], [28, '28 days'], [90, '3 months'], [365, '12 months']];
 const GREEN = '#22a05a';
@@ -43,6 +43,7 @@ export default function JciAnalytics() {
   const site = { name: 'JustConsignIn', domain: 'justconsignin.com' };
   const [google, setGoogle] = useState(null);
   const [meta, setMeta] = useState(null);
+  const [tik, setTik] = useState(null);
   const [days, setDays] = useState(28);
   const [loading, setLoading] = useState(true);
 
@@ -51,7 +52,8 @@ export default function JciAnalytics() {
     setLoading(true);
     const load = (url, label) => adminFetch(url, {}, accessToken).then(r => parseJsonResponse(r, `Unable to load ${label}.`)).catch(error => ({ connected: false, reason: error.message }));
     const q = `site=${encodeURIComponent(siteKey)}&days=${days}`;
-    const [g, m] = await Promise.all([load(`/api/admin/jci-analytics?${q}`, 'Google'), load(`/api/admin/jci-meta?${q}`, 'Facebook')]);
+    const [g, m, t] = await Promise.all([load(`/api/admin/jci-analytics?${q}`, 'Google'), load(`/api/admin/jci-meta?${q}`, 'Facebook'), load(`/api/admin/jci-tiktok?${q}`, 'TikTok')]);
+    setTik(t.tiktok ? t : { tiktok: t });
     setGoogle(g.web || g.search ? g : { web: g, search: g });
     setMeta(m.facebook ? m : { facebook: m, instagram: m });
     setLoading(false);
@@ -65,6 +67,9 @@ export default function JciAnalytics() {
     if (q.get('google') === 'finish' && q.get('code')) sessionStorage.setItem('jci-google-finish', JSON.stringify({ code: q.get('code'), state: q.get('state') }));
     if (q.get('meta') === 'finish' && q.get('code')) sessionStorage.setItem('jci-meta-finish', JSON.stringify({ code: q.get('code'), state: q.get('state') }));
     if (q.get('google') === 'error') return { ok: false, text: q.get('message') || 'Google connection failed.' };
+    if (q.get('tiktok') === 'finish' && q.get('code')) sessionStorage.setItem('jci-tiktok-finish', JSON.stringify({ code: q.get('code'), state: q.get('state') }));
+    if (q.get('tiktok') === 'error') return { ok: false, text: q.get('message') || 'TikTok connection failed.' };
+    if (sessionStorage.getItem('jci-tiktok-finish')) return { ok: true, text: 'Finishing the TikTok connection…' };
     if (q.get('meta') === 'error') return { ok: false, text: q.get('message') || 'Facebook connection failed.' };
     if (sessionStorage.getItem('jci-meta-finish')) return { ok: true, text: 'Finishing the Facebook connection…' };
     return sessionStorage.getItem('jci-google-finish') ? { ok: true, text: 'Finishing the Google connection…' } : null;
@@ -96,6 +101,28 @@ export default function JciAnalytics() {
       })
       .catch(error => setNotice({ ok: false, text: error.message }));
   }, [accessToken, siteKey, refresh]);
+  useEffect(() => {
+    const pending = sessionStorage.getItem('jci-tiktok-finish');
+    if (!pending || !accessToken) return;
+    sessionStorage.removeItem('jci-tiktok-finish');
+    adminFetch(`/api/admin/jci-tiktok?site=${siteKey}&connect=finish`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: pending }, accessToken)
+      .then(r => parseJsonResponse(r, 'TikTok connection failed.'))
+      .then(data => {
+        if (!data.connected) throw new Error(data.error || 'TikTok connection failed.');
+        setNotice({ ok: true, text: `TikTok is connected (${data.account}).` });
+        refresh();
+      })
+      .catch(error => setNotice({ ok: false, text: error.message }));
+  }, [accessToken, siteKey, refresh]);
+  const connectTik = async () => {
+    try {
+      const data = await adminFetch(`/api/admin/jci-tiktok?site=${siteKey}&connect=1`, {}, accessToken).then(r => parseJsonResponse(r, 'Unable to start TikTok sign-in.'));
+      if (!data.authUrl) throw new Error(data.error || 'Unable to start TikTok sign-in.');
+      window.location.assign(data.authUrl);
+    } catch (error) {
+      setNotice({ ok: false, text: error.message });
+    }
+  };
   const connectMeta = async () => {
     try {
       const data = await adminFetch(`/api/admin/jci-meta?site=${siteKey}&connect=1`, {}, accessToken).then(r => parseJsonResponse(r, 'Unable to start Facebook sign-in.'));
@@ -127,6 +154,7 @@ export default function JciAnalytics() {
   const sPrev = search.previous || {};
   const tube = google?.youtube || {};
   const fb = meta?.facebook || {};
+  const tt = tik?.tiktok || {};
   const ig = meta?.instagram || {};
   const fNow = fb.current || {};
   const fPrev = fb.previous || {};
@@ -262,6 +290,22 @@ export default function JciAnalytics() {
       <Kpi label="Followers" value={number(ig.account?.followers)} note={`${number(ig.account?.posts)} posts`}/>
     </div>
     <section className="an-card"><h2>Latest Instagram posts</h2><p className="an-sub">Likes + comments</p><Bars items={ig.posts} label={i => i.text} value={i => i.likes + i.comments} empty="No posts yet."/></section>
+    </>}
+
+    <SectionHead title="TikTok" sub={tt.connected ? `${tt.account?.name} · ${number(tt.account?.videos)} videos` : 'Your JustConsignIn TikTok'} live={loading ? undefined : Boolean(tt.connected)} link={tt.account?.url || 'https://www.tiktok.com/'} linkLabel="TikTok"/>
+    {!loading && !tt.connected && <div className="site-admin-note" style={{ margin: '0 0 12px' }}>
+      {tt.reason || 'TikTok isn’t connected yet.'}
+      {tik?.canConnect && <div style={{ marginTop: 10 }}><button className="site-admin-btn" type="button" onClick={connectTik}><LogIn size={16}/> Connect TikTok</button></div>}
+    </div>}
+    {tt.connected && <>
+    <div className="an-kpis">
+      <Kpi lead label="Views on new videos" value={number(tt.period?.views)} note={`${number(tt.period?.videos)} videos posted in this period`}/>
+      <Kpi label="Likes on new videos" value={number(tt.period?.likes)} note={`${number(tt.period?.comments)} comments · ${number(tt.period?.shares)} shares`}/>
+      <Kpi label="Followers" value={number(tt.account?.followers)} note="total now"/>
+      <Kpi label="All-time likes" value={number(tt.account?.likes)} note="on every video"/>
+      <Kpi label="Views, last 20 videos" value={number(tt.recentViews)} note="TikTok gives totals, not daily numbers"/>
+    </div>
+    <section className="an-card"><h2>Latest TikTok videos</h2><p className="an-sub">Views</p><Bars items={tt.videos} label={i => i.title} value={i => i.views} empty="No videos yet."/></section>
     </>}
     </>}
   </div>;
