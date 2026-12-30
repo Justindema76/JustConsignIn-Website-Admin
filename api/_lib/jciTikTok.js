@@ -66,8 +66,8 @@ export async function finishConnect(origin, code, userToken) {
   const data = await token({ code, grant_type: 'authorization_code', redirect_uri: callbackUrl(origin) }, 'TikTok sign-in');
   let label = 'TikTok';
   try {
-    const info = await api('user/info/?fields=display_name,username', data.access_token);
-    label = info.user?.username ? `@${info.user.username}` : info.user?.display_name || label;
+    const info = await api('user/info/?fields=display_name', data.access_token);
+    label = info.user?.display_name || label;
   } catch { /* the name is only a label */ }
   await save(userToken, data, label);
   cache.value = { token: data.access_token, expires: Date.now() + (Number(data.expires_in) || 3600) * 1000 };

@@ -41,7 +41,7 @@ export default async function handler(req, res) {
   try {
     const fields = 'id,title,video_description,create_time,share_url,view_count,like_count,comment_count,share_count';
     const [info, list] = await Promise.all([
-      api('user/info/?fields=display_name,username,profile_deep_link,follower_count,following_count,likes_count,video_count', conn.token),
+      api('user/info/?fields=display_name,follower_count,following_count,likes_count,video_count', conn.token),
       api(`video/list/?fields=${fields}`, conn.token, { max_count: 20 }),
     ]);
     const since = Date.now() / 1000 - days * 86400;
@@ -52,11 +52,13 @@ export default async function handler(req, res) {
     const recent = videos.filter(v => v.recent);
     const sum = (items, key) => items.reduce((total, v) => total + v[key], 0);
     const u = info.user || {};
+    // The username comes from a video link (the profile fields need a permission this app doesn't ask for).
+    const handle = (videos.map(v => String(v.url || '').match(/tiktok\.com\/@([^/?]+)/)?.[1]).find(Boolean)) || '';
     return res.status(200).json({
       ...base, tiktokConnected: true,
       tiktok: {
         connected: true,
-        account: { name: u.username ? `@${u.username}` : u.display_name, url: u.profile_deep_link || (u.username ? `https://www.tiktok.com/@${u.username}` : 'https://www.tiktok.com/'), followers: Number(u.follower_count || 0), likes: Number(u.likes_count || 0), videos: Number(u.video_count || 0) },
+        account: { name: handle ? `@${handle}` : u.display_name, url: handle ? `https://www.tiktok.com/@${handle}` : 'https://www.tiktok.com/', followers: Number(u.follower_count || 0), likes: Number(u.likes_count || 0), videos: Number(u.video_count || 0) },
         period: { videos: recent.length, views: sum(recent, 'views'), likes: sum(recent, 'likes'), comments: sum(recent, 'comments'), shares: sum(recent, 'shares') },
         recentViews: sum(videos, 'views'),
         videos,
