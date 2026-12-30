@@ -62,7 +62,7 @@
 .shop-card p,.shop-card dl{margin:0}
 .shop-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .shop-card h4{margin:0;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
-.shop-offer{flex:none;padding:4px 8px;border-radius:7px;background:#fdeecb;color:#6b4a00;font-size:13px;font-weight:600;line-height:1.3}
+.shop-offer{flex:none;padding:4px 8px;border-radius:7px;background:#d3222a;color:#fff;font-size:13px;font-weight:600;line-height:1.3}
 .shop-offer.app{background:#dff3e6;color:#125c36}
 .shop-offer.new_site{background:#ece5fb;color:#5330a0}
 .shop-card-where{margin-top:-6px!important;color:#4d5865}
