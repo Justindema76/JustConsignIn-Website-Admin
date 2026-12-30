@@ -25,3 +25,5 @@
 .shop-reply header span,.shop-reply small{font-size:13px;color:#5c6470}
 .shop-reply-subject{margin:0;font-weight:700}
 .shop-reply-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+.shop-email-address{margin-top:16px}
+.demo-request-detail-head .shop-email-status{justify-self:start;align-self:flex-start}

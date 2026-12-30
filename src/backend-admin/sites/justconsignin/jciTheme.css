@@ -10,7 +10,7 @@
 .site-justconsignin .site-admin-dd-trigger{min-height:44px}
 .site-justconsignin .site-admin-dd:first-child .site-admin-dd-panel{right:auto;left:0}
 
-.site-admin-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-10px 0 4px -4px;color:#1f67b2;font-size:15px;font-weight:600;text-decoration:none}
+.site-admin-back{padding:0;border:0;background:none;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-10px 0 4px -4px;color:#1f67b2;font-size:15px;font-weight:600;text-decoration:none}
 .site-admin-page-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;max-width:560px;margin-bottom:22px;padding:4px;border-radius:12px;background:#e4e8ed}
 .site-admin-page-tabs a{display:grid;place-items:center;min-height:46px;padding:0 4px;border-radius:9px;color:#5a6675;font-size:15px;font-weight:600;line-height:1.15;text-align:center;text-decoration:none}
 .site-admin-page-tabs a.active{background:#fff;color:#16202c;box-shadow:0 1px 3px rgba(20,35,55,.15)}
@@ -49,8 +49,14 @@
   .site-justconsignin .site-admin-tabbar{position:fixed;z-index:110;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px 4px max(6px,env(safe-area-inset-bottom));border-top:1px solid #dfe3e8;background:#fff}
   .site-justconsignin .site-admin-tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;border-radius:10px;color:#5a6675;font-size:13px;text-decoration:none}
   .site-justconsignin .site-admin-tabbar a.active{color:#1f67b2;font-weight:650}
-  .site-justconsignin .demo-request-stats,.site-justconsignin .site-admin-page-tabs+.site-admin-page-head .site-admin-eyebrow{display:none}
+  .site-justconsignin .demo-request-stats,.site-justconsignin .site-admin-page-tabs+* .site-admin-eyebrow{display:none}
   .site-justconsignin .beta-partner-link-card{padding:16px}
+  /* iPhones zoom in, and stay zoomed, on any field with text under 16px. */
+  .site-justconsignin :is(input,select,textarea){font-size:16px!important}
+  /* A person or shop opens as its own screen. */
+  .site-admin-main:has(.phone-detail) .site-admin-page-tabs,.phone-detail>:is(.site-admin-page-head,.demo-request-stats,.demo-request-toolbar,.jci-quiet-link),.phone-detail .demo-page-list{display:none!important}
+  .site-justconsignin .site-admin-page-tabs+* .site-admin-page-head .site-admin-btn{display:none}
+  .site-justconsignin .site-admin-page-tabs{margin-bottom:16px}
   .jci-connect .site-admin-btn{min-height:48px;font-size:16px}
 }
 .jci-quiet-link{margin-top:24px;border:1px solid #dfe3e8}

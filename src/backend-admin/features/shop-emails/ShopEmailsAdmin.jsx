@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, Send } from 'lucide-react';
+import { ChevronLeft, RefreshCw, Send } from 'lucide-react';
 import { useAuth } from '../../auth/AdminAuthContext';
+import { usePhoneDetail } from '../../hooks/usePhoneDetail';
 import ShopReplies from './ShopReplies';
 import { checkShopReplies, loadShopEmails, saveShop, saveShopEmailSettings, sendShopEmail } from './shopEmails.service';
 import './shopEmails.css';
@@ -22,6 +23,7 @@ export default function ShopEmailsAdmin() {
   const [busy, setBusy] = useState('loading');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const { phone, openId, open, close } = usePhoneDetail();
 
   const refresh = useCallback(async () => {
     if (!accessToken) return;
@@ -32,6 +34,9 @@ export default function ShopEmailsAdmin() {
     } catch (err) { setError(err.message); } finally { setBusy(''); }
   }, [accessToken]);
   useEffect(() => { refresh(); }, [refresh]);
+
+  // Settings links straight to the address.
+  useEffect(() => { if (settings.mailing_address && window.location.hash === '#mailing-address') document.getElementById('mailing-address')?.scrollIntoView({ block: 'center' }); }, [settings.mailing_address]);
 
   // Only the shop list changes, so nothing being typed on the page is lost.
   const [mailChecks, setMailChecks] = useState(0);
@@ -46,7 +51,7 @@ export default function ShopEmailsAdmin() {
 
   const unseen = leads.filter(lead => lead.reply_unseen).length;
   const shown = leads.filter(lead => FILTERS[filter].includes(lead.status));
-  const selected = shown.find(lead => lead.id === selectedId) || shown[0] || null;
+  const selected = phone ? leads.find(lead => lead.id === openId) || null : shown.find(lead => lead.id === selectedId) || shown[0] || null;
   useEffect(() => { setForm(formOf(selected)); }, [selected?.id, selected?.updated_at]);
 
   const dirty = selected && EDIT_FIELDS.some(key => (form[key] || '') !== (selected[key] || ''));
@@ -60,12 +65,14 @@ export default function ShopEmailsAdmin() {
   const replace = lead => setLeads(rows => rows.map(row => row.id === lead.id ? { ...row, ...lead } : row));
   const run = async (name, work) => {
     setBusy(name); setError(''); setSuccess('');
-    try { await work(); } catch (err) { setError(err.message); } finally { setBusy(''); }
+    try { await work(); } catch (err) { setError(err.message); } finally { setBusy(''); if (phone) window.scrollTo(0, 0); }
   };
   const choose = id => {
     if (dirty && !window.confirm('Leave without saving your changes?')) return;
     setSelectedId(id);
+    open(id);
   };
+  const backToList = () => { if (!dirty || window.confirm('Leave without saving your changes?')) close(); };
   const save = async () => {
     const ready = form.draft_subject && form.draft_body;
     const { lead } = await saveShop(accessToken, { id: selected.id, ...form, ...(canWrite ? { status: ready ? 'draft' : 'new' } : {}) });
@@ -79,34 +86,12 @@ export default function ShopEmailsAdmin() {
       const result = await sendShopEmail(accessToken, lead);
       replace({ id: lead.id, status: 'sent', sent_at: result.sentAt, last_error: null });
       setSuccess(`Sent to ${lead.name}.`);
+      if (phone) close();
     } catch (err) { await refresh(); throw err; }
   });
   const field = (key, label, props = {}) => <label className="wide">{label}<input value={form[key] || ''} disabled={locked} onChange={event => setForm({ ...form, [key]: event.target.value })} {...props}/></label>;
 
-  return <div className="shop-emails">
-    <div className="site-admin-page-head">
-      <div><p className="site-admin-eyebrow">Leads</p><h1>Shops to email</h1><p>Consignment shops that could use your app. Check each email, then send it. Nothing goes out on its own. Limit: {settings.daily_limit || 5} a day.</p></div>
-      <button className="site-admin-btn secondary" type="button" onClick={refresh} disabled={Boolean(busy)}><RefreshCw size={15}/> Refresh</button>
-    </div>
-    {error && <div className="site-admin-alert error" role="alert">{error}</div>}
-    {success && <div className="site-admin-alert success" role="status">{success}</div>}
-
-    {unseen > 0 && <div className="site-admin-alert success" role="status">New mail from {leads.filter(lead => lead.reply_unseen).map(lead => lead.name).join(', ')}.</div>}
-
-    <form className="site-admin-card shop-email-address" onSubmit={event => { event.preventDefault(); run('address', async () => { const data = await saveShopEmailSettings(accessToken, { mailing_address: address }); setSettings(data.settings); setSuccess('Mailing address saved.'); }); }}>
-      <label>Your business mailing address<small>Canadian law requires it at the bottom of every email. A PO box works.</small><input value={address} onChange={event => setAddress(event.target.value)} placeholder="Street or PO box, city, province, postal code"/></label>
-      <button className="site-admin-btn" disabled={Boolean(busy) || !address.trim() || address === settings.mailing_address}>Save address</button>
-    </form>
-
-    <div className="shop-email-filters">{[['todo', 'To do'], ['sent', 'Sent'], ['closed', 'Closed']].map(([key, label]) => <button key={key} type="button" aria-pressed={filter === key} className={`site-admin-btn ${filter === key ? '' : 'secondary'}`} onClick={() => setFilter(key)}>{label} ({leads.filter(lead => FILTERS[key].includes(lead.status)).length})</button>)}</div>
-
-    {busy === 'loading' && !leads.length ? <div className="site-admin-card site-admin-empty large">Loading shops…</div> : !shown.length ? <div className="site-admin-card site-admin-empty large">No shops here.</div> : <div className="demo-request-admin-grid">
-      <section className="site-admin-card demo-request-list" aria-label="Shops">{shown.map(lead => <button key={lead.id} type="button" className={`demo-request-row${lead.id === selected?.id ? ' selected' : ''}`} onClick={() => choose(lead.id)}>
-        <div className="demo-request-row-main"><strong>{lead.name}</strong><span>{lead.city}</span><small>{lead.email || 'No email address'}</small></div>
-        <div className="demo-request-row-meta">{lead.reply_unseen && <span className="shop-email-new">New mail</span>}<span className={`shop-email-status ${lead.status}`}>{LABELS[lead.status]}</span></div>
-      </button>)}</section>
-
-      <section className="site-admin-card demo-request-detail">
+  const detail = selected && <section className="site-admin-card demo-request-detail">
         <div className="demo-request-detail-head"><div><h2>{selected.name}</h2><p>{selected.city} · <a href={selected.website} target="_blank" rel="noreferrer">{host(selected.website)}</a></p></div><span className={`shop-email-status ${selected.status}`}>{LABELS[selected.status]}</span></div>
         <p>{selected.why}</p>
         {selected.current_tool && <p><strong>Uses now:</strong> {selected.current_tool}</p>}
@@ -125,10 +110,40 @@ export default function ShopEmailsAdmin() {
           <div className="wide demo-request-save shop-email-actions">
             {canWrite && <button className="site-admin-btn" type="button" onClick={send} disabled={Boolean(busy) || Boolean(missing)}><Send size={14}/> {busy === 'send' ? 'Sending…' : 'Approve and send'}</button>}
             <button className="site-admin-btn secondary" type="button" onClick={() => run('save', async () => { await save(); setSuccess('Saved.'); })} disabled={Boolean(busy) || !dirty || locked}>Save changes</button>
-            {canWrite && <button className="site-admin-btn secondary" type="button" disabled={Boolean(busy)} onClick={() => run('save', async () => { const { lead } = await saveShop(accessToken, { id: selected.id, status: 'not_interested' }); replace(lead); })}>Skip this shop</button>}
+            {canWrite && <button className="site-admin-btn secondary" type="button" disabled={Boolean(busy)} onClick={() => run('save', async () => { const { lead } = await saveShop(accessToken, { id: selected.id, status: 'not_interested' }); replace(lead); if (phone) close(); })}>Skip this shop</button>}
           </div>
         </div>
-      </section>
+      </section>;
+
+  const addressForm = <form id="mailing-address" className="site-admin-card shop-email-address" onSubmit={event => { event.preventDefault(); run('address', async () => { const data = await saveShopEmailSettings(accessToken, { mailing_address: address }); setSettings(data.settings); setSuccess('Mailing address saved.'); }); }}>
+      <label>Your business mailing address<small>Canadian law requires it at the bottom of every email. A PO box works.</small><input value={address} onChange={event => setAddress(event.target.value)} placeholder="Street or PO box, city, province, postal code"/></label>
+      <button className="site-admin-btn" disabled={Boolean(busy) || !address.trim() || address === settings.mailing_address}>Save address</button>
+    </form>;
+
+  return <div className={`shop-emails${phone && selected ? ' phone-detail' : ''}`}>
+    <div className="site-admin-page-head">
+      <div><p className="site-admin-eyebrow">Leads</p><h1>Shops to email</h1><p>Consignment shops that could use your app. Check each email, then send it. Nothing goes out on its own. Limit: {settings.daily_limit || 5} a day.</p></div>
+      <button className="site-admin-btn secondary" type="button" onClick={refresh} disabled={Boolean(busy)}><RefreshCw size={15}/> Refresh</button>
+    </div>
+    {error && <div className="site-admin-alert error" role="alert">{error}</div>}
+    {success && <div className="site-admin-alert success" role="status">{success}</div>}
+
+    {unseen > 0 && <div className="site-admin-alert success" role="status">New mail from {leads.filter(lead => lead.reply_unseen).map(lead => lead.name).join(', ')}.</div>}
+
+    {!selected || !phone ? <>
+    {!settings.mailing_address && busy !== 'loading' && addressForm}
+
+    <div className="shop-email-filters">{[['todo', 'To do'], ['sent', 'Sent'], ['closed', 'Closed']].map(([key, label]) => <button key={key} type="button" aria-pressed={filter === key} className={`site-admin-btn ${filter === key ? '' : 'secondary'}`} onClick={() => setFilter(key)}>{label} ({leads.filter(lead => FILTERS[key].includes(lead.status)).length})</button>)}</div>
+
+    {busy === 'loading' && !leads.length ? <div className="site-admin-card site-admin-empty large">Loading shops…</div> : !shown.length ? <div className="site-admin-card site-admin-empty large">No shops here.</div> : <div className="demo-request-admin-grid">
+      <section className="site-admin-card demo-request-list" aria-label="Shops">{shown.map(lead => <button key={lead.id} type="button" className={`demo-request-row${lead.id === selected?.id ? ' selected' : ''}`} onClick={() => choose(lead.id)}>
+        <div className="demo-request-row-main"><strong>{lead.name}</strong><span>{lead.city}</span><small>{lead.email || 'No email address'}</small></div>
+        <div className="demo-request-row-meta">{lead.reply_unseen && <span className="shop-email-new">New mail</span>}<span className={`shop-email-status ${lead.status}`}>{LABELS[lead.status]}</span></div>
+      </button>)}</section>
+
+      {!phone && detail}
     </div>}
+    {settings.mailing_address && addressForm}
+    </> : <><button className="site-admin-back" type="button" onClick={backToList}><ChevronLeft size={18}/> All shops</button>{detail}</>}
   </div>;
 }

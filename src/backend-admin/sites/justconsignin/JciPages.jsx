@@ -144,7 +144,7 @@ export function JciSetup() {
     <Head title="Settings" copy="Things you set up once"/>
     <List rows={[
       { icon: 'mail', title: 'Email', copy: 'The address your website sends from', to: '/admin/settings' },
-      { icon: 'pin', title: 'Mailing address', copy: 'Goes at the bottom of emails to shops', to: '/admin/shop-emails' },
+      { icon: 'pin', title: 'Mailing address', copy: 'Goes at the bottom of emails to shops', to: '/admin/shop-emails#mailing-address' },
       { icon: 'external', title: 'View website', copy: 'Opens justconsignin.com', href: 'https://www.justconsignin.com' },
       { icon: 'logout', title: 'Log out', copy: 'Sign out on this device', onClick: () => { signOut(); navigate('/'); } },
     ]}/>

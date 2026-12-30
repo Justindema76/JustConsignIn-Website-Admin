@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarClock, ChevronRight, Inbox, Phone, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { CalendarClock, ChevronLeft, ChevronRight, Inbox, Phone, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AdminAuthContext';
 import DemoRequestConversation from './components/DemoRequestConversation';
 import { saveDraft } from './drafts';
 import DemoRequestScheduler from './components/DemoRequestScheduler';
+import { usePhoneDetail } from '../../hooks/usePhoneDetail';
 import { isFollowUpDue } from './conversation';
 import './demoPage.css';
 import {
@@ -52,6 +53,8 @@ export default function DemoRequestsAdmin() {
   const [emailsLoading, setEmailsLoading] = useState(false);
   const [mailChecks, setMailChecks] = useState(0);
 
+  const { phone, openId, open, close } = usePhoneDetail();
+
   const refresh = useCallback(async () => {
     if (!accessToken) return;
     setLoading(true);
@@ -97,7 +100,7 @@ export default function DemoRequestsAdmin() {
     });
   }, [requests, query, statusFilter]);
 
-  const selected = requests.find(request => request.id === selectedId) || filtered[0] || null;
+  const selected = phone ? requests.find(request => request.id === openId) || null : requests.find(request => request.id === selectedId) || filtered[0] || null;
 
   useEffect(() => {
     if (!selected) {
@@ -210,6 +213,7 @@ export default function DemoRequestsAdmin() {
       setEmails([]);
       setScheduleOpen(false);
       setSuccess('Demo request deleted.');
+      if (phone) close();
     } catch (err) {
       setError(err?.message || 'Unable to delete demo request.');
     } finally {
@@ -217,7 +221,8 @@ export default function DemoRequestsAdmin() {
     }
   };
 
-  return <>
+  return <div className={phone && selected ? 'phone-detail' : undefined}>
+    {phone && selected && <button className="site-admin-back" type="button" onClick={close}><ChevronLeft size={18}/> All demo requests</button>}
     <div className="site-admin-page-head">
       <div>
         <p className="site-admin-eyebrow">Leads</p>
@@ -248,7 +253,7 @@ export default function DemoRequestsAdmin() {
 
     {loading && !requests.length ? <div className="site-admin-card site-admin-empty large"><p>Loading demo requests…</p></div> : requests.length === 0 ? <div className="site-admin-card site-admin-empty large"><Inbox size={28}/><h2>No demo requests yet</h2><p>When someone submits the Request a Free Demo form, the request will appear here.</p></div> : <div className="demo-page">
       <section className="site-admin-card demo-request-list demo-page-list" aria-label="Demo request list">
-        {filtered.length === 0 ? <div className="site-admin-empty">No requests match this filter.</div> : filtered.map(request => <button key={request.id} type="button" className={`demo-request-row${request.id === selected?.id ? ' selected' : ''}`} onClick={() => setSelectedId(request.id)}>
+        {filtered.length === 0 ? <div className="site-admin-empty">No requests match this filter.</div> : filtered.map(request => <button key={request.id} type="button" className={`demo-request-row${request.id === selected?.id ? ' selected' : ''}`} onClick={() => { setSelectedId(request.id); open(request.id); }}>
           <div className="demo-request-row-main">
             <strong>{request.business_name}</strong>
             <span>{request.first_name} {request.last_name}</span>
@@ -262,7 +267,7 @@ export default function DemoRequestsAdmin() {
         </button>)}
       </section>
 
-      <section className="site-admin-card demo-request-detail">
+      {(!phone || selected) && <section className="site-admin-card demo-request-detail">
         {!selected ? <div className="site-admin-empty">Choose a request.</div> : <>
           <div className="demo-page-head">
             <div className="demo-page-who"><h2>{selected.business_name}</h2><span className={`demo-request-status ${selected.status || 'new'}`}>{statusLabel(selected.status)}</span><p>{selected.first_name} {selected.last_name}</p></div>
@@ -311,8 +316,8 @@ export default function DemoRequestsAdmin() {
           </aside>
           </div>
         </>}
-      </section>
+      </section>}
     </div>}
     <Link className="jci-list jci-row jci-quiet-link" to="/admin/beta-partners"><span className="jci-row-text"><strong>Beta testers</strong><small>Shops that sign up to test the app</small></span><ChevronRight size={18} className="jci-row-go"/></Link>
-  </>;
+  </div>;
 }
