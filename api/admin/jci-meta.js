@@ -18,9 +18,11 @@ async function pageMetric(page, token, metric, since, until) {
 async function facebook(conn, days) {
   const now = [day(days), day(-1)];
   const before = [day(days * 2), day(days)];
-  const [info, posts] = await Promise.all([
+  const [info, posts, videos] = await Promise.all([
     graph(`${conn.pageId}?fields=name,link,followers_count,fan_count`, conn.token, 'Facebook Page'),
     safe(graph(`${conn.pageId}/published_posts?fields=message,created_time,permalink_url,shares,reactions.summary(true).limit(0),comments.summary(true).limit(0)&limit=10`, conn.token, 'Facebook posts')),
+    // Videos and reels are kept apart from ordinary posts at Facebook.
+    safe(graph(`${conn.pageId}/videos?fields=description,title,created_time,permalink_url,likes.summary(true).limit(0),comments.summary(true).limit(0)&limit=10`, conn.token, 'Facebook videos')),
   ]);
   const metrics = ['page_media_view', 'page_post_engagements', 'page_daily_follows_unique', 'page_views_total'];
   const [cur, prev] = await Promise.all([now, before].map(([a, b]) => Promise.all(metrics.map(m => pageMetric(conn.pageId, conn.token, m, a, b)))));
@@ -30,10 +32,18 @@ async function facebook(conn, days) {
     page: { name: info.name, url: info.link, followers: Number(info.followers_count ?? info.fan_count ?? 0) },
     current: pick(cur), previous: pick(prev),
     daily: (cur[0]?.daily || []).map(d => ({ date: d.date, visitors: d.value })),
-    posts: (posts?.data || []).map(p => ({
-      id: p.id, text: (p.message || '').split('\n')[0].slice(0, 90) || 'Post', url: p.permalink_url, date: p.created_time,
-      reactions: p.reactions?.summary?.total_count || 0, comments: p.comments?.summary?.total_count || 0, shares: p.shares?.count || 0,
-    })),
+    posts: [
+      ...(posts?.data || []).map(p => ({
+        id: p.id, text: (p.message || '').split('\n')[0].slice(0, 90) || 'Post', url: p.permalink_url, date: p.created_time,
+        reactions: p.reactions?.summary?.total_count || 0, comments: p.comments?.summary?.total_count || 0, shares: p.shares?.count || 0,
+      })),
+      ...(videos?.data || []).map(v => ({
+        id: v.id, text: (v.title || v.description || 'Video').split('\n')[0].slice(0, 90), date: v.created_time,
+        url: v.permalink_url ? (v.permalink_url.startsWith('http') ? v.permalink_url : `https://www.facebook.com${v.permalink_url}`) : '',
+        reactions: v.likes?.summary?.total_count || 0, comments: v.comments?.summary?.total_count || 0, shares: 0,
+      })),
+    ].filter((p, i, all) => all.findIndex(q => q.text === p.text && q.date?.slice(0, 10) === p.date?.slice(0, 10)) === i)
+      .sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 10),
   };
 }
 
