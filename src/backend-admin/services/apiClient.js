@@ -15,20 +15,40 @@ function persistRefreshedSession(payload = {}) {
   window.dispatchEvent(new CustomEvent('jci-admin-session-refreshed', { detail: payload }));
 }
 
-export async function refreshAdminAccessToken() {
-  if (typeof window === 'undefined') return '';
-  const refreshToken = localStorage.getItem(REFRESH_KEY) || '';
-  if (!refreshToken) return '';
+// A refresh token works once. Tabs share one login, so they take turns: if another tab renewed it
+// while this one waited, use that instead of spending an old token, which signs every tab out.
+const takeTurns = work => (navigator.locks ? navigator.locks.request('jci-admin-refresh', work) : work());
 
-  const response = await fetch('/api/auth/refresh?admin=1', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refreshToken }),
+// Returns { payload } when renewed, { expired: true } when the login has really ended,
+// and {} when it couldn't be checked (offline, server trouble), which is no reason to sign out.
+export async function renewAdminSession() {
+  if (typeof window === 'undefined') return {};
+  const seen = localStorage.getItem(REFRESH_KEY) || '';
+  if (!seen) return { expired: true };
+  return takeTurns(async () => {
+    const refreshToken = localStorage.getItem(REFRESH_KEY) || '';
+    if (!refreshToken) return { expired: true };
+    if (refreshToken !== seen) {
+      const payload = { accessToken: currentAccessToken(), refreshToken, user: JSON.parse(localStorage.getItem(SESSION_KEY) || 'null') };
+      window.dispatchEvent(new CustomEvent('jci-admin-session-refreshed', { detail: payload }));
+      return { payload };
+    }
+    const response = await fetch('/api/auth/refresh?admin=1', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    }).catch(() => null);
+    const payload = await response?.json().catch(() => ({}));
+    if (response?.ok && payload.accessToken) {
+      persistRefreshedSession(payload);
+      return { payload };
+    }
+    return [400, 401, 403, 404].includes(response?.status) ? { expired: true } : {};
   });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok || !payload.accessToken) return '';
-  persistRefreshedSession(payload);
-  return payload.accessToken;
+}
+
+export async function refreshAdminAccessToken() {
+  return (await renewAdminSession()).payload?.accessToken || '';
 }
 
 export async function adminFetch(url, options = {}, accessToken = '') {

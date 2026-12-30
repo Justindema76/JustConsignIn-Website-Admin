@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { renewAdminSession } from '../services/apiClient';
 
 const SESSION_KEY = 'justconsignin-website-admin-session-v1';
 const TOKEN_KEY = 'justconsignin-website-admin-access-token-v1';
@@ -61,35 +62,21 @@ export function AdminAuthProvider({ children }) {
       }
 
       const storedAccessToken = localStorage.getItem(TOKEN_KEY) || '';
-      const storedRefreshToken = localStorage.getItem(REFRESH_KEY) || '';
 
       try {
-        if (!storedAccessToken) throw new Error('No stored admin session.');
-
-        let response = await fetch('/api/auth/login?session=1&admin=1', {
+        const response = storedAccessToken && await fetch('/api/auth/login?session=1&admin=1', {
           headers: { Authorization: `Bearer ${storedAccessToken}` },
         });
-        let payload = await response.json().catch(() => ({}));
-
-        if (!response.ok && storedRefreshToken) {
-          response = await fetch('/api/auth/refresh?admin=1', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ refreshToken: storedRefreshToken }),
-          });
-          payload = await response.json().catch(() => ({}));
+        const payload = response ? await response.json().catch(() => ({})) : {};
+        if (response?.ok && payload.user?.isAdmin) {
+          // Another tab may have renewed the login meanwhile: keep the newest one.
+          if (active) persist({ user: payload.user, accessToken: localStorage.getItem(TOKEN_KEY) || storedAccessToken, refreshToken: localStorage.getItem(REFRESH_KEY) || '' });
+          return;
         }
-
-        if (!response.ok || !payload.user?.isAdmin) throw new Error('Admin session is not authorized.');
-        if (active) {
-          persist({
-            user: payload.user,
-            accessToken: payload.accessToken || storedAccessToken,
-            refreshToken: payload.refreshToken || storedRefreshToken,
-          });
-        }
+        const renewed = await renewAdminSession();
+        if (active && renewed.expired) clear();
       } catch {
-        if (active) clear();
+        // Offline or the server didn't answer: stay signed in. Every request is still checked by the server.
       } finally {
         if (active) setChecking(false);
       }
@@ -116,19 +103,12 @@ export function AdminAuthProvider({ children }) {
   };
 
   const refreshSession = async () => {
-    if (!refreshToken) return null;
-    const response = await fetch('/api/auth/refresh?admin=1', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
-    });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) {
+    const renewed = await renewAdminSession();
+    if (renewed.expired) {
       clear();
-      throw new Error(payload.error || 'Admin session expired.');
+      throw new Error('Admin session expired.');
     }
-    persist(payload);
-    return payload.user;
+    return renewed.payload?.user || null;
   };
 
   useEffect(() => {
