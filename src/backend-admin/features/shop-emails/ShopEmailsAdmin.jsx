@@ -25,7 +25,11 @@ export default function ShopEmailsAdmin() {
   const [busy, setBusy] = useState('loading');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const { phone, openId, open, close } = usePhoneDetail();
+  const { phone, openId, linkedId, open, close } = usePhoneDetail();
+  // Opened from a link: show that shop, on the tab it sits in.
+  const show = lead => { setFilter(Object.keys(FILTERS).find(key => FILTERS[key].includes(lead.status)) || 'todo'); setSelectedId(lead.id); };
+  const hasLeads = leads.length > 0;
+  useEffect(() => { const lead = leads.find(row => row.id === linkedId); if (lead) show(lead); }, [hasLeads, linkedId]);
 
   const refresh = useCallback(async () => {
     if (!accessToken) return;
@@ -51,7 +55,6 @@ export default function ShopEmailsAdmin() {
       .catch(() => {});
   }, [accessToken, refreshQuietly]);
 
-  const unseen = leads.filter(lead => lead.reply_unseen).length;
   const shown = leads.filter(lead => FILTERS[filter].includes(lead.status));
   const selected = phone ? leads.find(lead => lead.id === openId) || null : shown.find(lead => lead.id === selectedId) || shown[0] || null;
   useEffect(() => { setForm(formOf(selected)); }, [selected?.id, selected?.updated_at]);
@@ -130,7 +133,7 @@ export default function ShopEmailsAdmin() {
     {error && <div className="site-admin-alert error" role="alert">{error}</div>}
     {success && <div className="site-admin-alert success" role="status">{success}</div>}
 
-    {unseen > 0 && <div className="site-admin-alert success" role="status">New mail from {leads.filter(lead => lead.reply_unseen).map(lead => lead.name).join(', ')}.</div>}
+    {leads.filter(lead => lead.reply_unseen && lead.id !== openId).map(lead => <button key={lead.id} type="button" className="site-admin-alert success shop-new-mail" onClick={() => { if (dirty && !window.confirm('Leave without saving your changes?')) return; show(lead); open(lead.id); }}>{lead.replied_at ? 'Reply' : 'Automatic reply'} from {lead.name}. Tap to read it.</button>)}
 
     {!selected || !phone ? <>
     {!settings.mailing_address && busy !== 'loading' && addressForm}

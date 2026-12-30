@@ -7,7 +7,8 @@ export function usePhoneDetail() {
   const [phone, setPhone] = useState(() => window.matchMedia('(max-width:760px)').matches);
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const openId = phone ? params.get('open') || '' : '';
+  const linkedId = params.get('open') || '';
+  const openId = phone ? linkedId : '';
   useEffect(() => {
     const query = window.matchMedia('(max-width:760px)');
     const update = () => setPhone(query.matches);
@@ -18,6 +19,7 @@ export function usePhoneDetail() {
   return {
     phone,
     openId,
+    linkedId, // what a link such as Home's "Shop wrote back" points at, on any screen size
     open: id => { if (phone) setParams({ open: id }, { state: { fromList: true } }); },
     close: () => { if (window.history.state?.usr?.fromList) navigate(-1); else setParams({}, { replace: true }); },
   };

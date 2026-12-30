@@ -37,7 +37,8 @@ function statusLabel(status) {
 export default function DemoRequestsAdmin() {
   const { accessToken } = useAuth();
   const [requests, setRequests] = useState([]);
-  const [selectedId, setSelectedId] = useState('');
+  const { phone, openId, linkedId, open, close } = usePhoneDetail();
+  const [selectedId, setSelectedId] = useState(linkedId);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('active');
   const [loading, setLoading] = useState(true);
@@ -52,8 +53,6 @@ export default function DemoRequestsAdmin() {
   const [emails, setEmails] = useState([]);
   const [emailsLoading, setEmailsLoading] = useState(false);
   const [mailChecks, setMailChecks] = useState(0);
-
-  const { phone, openId, open, close } = usePhoneDetail();
 
   const refresh = useCallback(async () => {
     if (!accessToken) return;

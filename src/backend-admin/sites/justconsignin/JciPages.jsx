@@ -29,6 +29,9 @@ const plural = (count, one, many) => (count === 1 ? one : many);
 const names = rows => rows.slice(0, 2).join(', ') + (rows.length > 2 ? ` and ${rows.length - 2} more` : '');
 const demoName = item => item.business_name || [item.first_name, item.last_name].filter(Boolean).join(' ') || 'No name';
 
+// One person or shop: go straight to them. Several: go to the list.
+const linkTo = (page, rows) => (rows.length === 1 ? `${page}?open=${rows[0].id}` : page);
+
 // Each check loads by itself, so one that fails doesn't hide the others.
 function todoRows({ demos, shops, google }) {
   const rows = [];
@@ -36,14 +39,16 @@ function todoRows({ demos, shops, google }) {
     const replied = demos.filter(item => item.reply_unseen);
     const fresh = demos.filter(item => !item.reply_unseen && item.status === 'new');
     const open = demos.filter(item => !item.reply_unseen && ['contacted', 'scheduled'].includes(item.status));
-    if (replied.length) rows.push({ count: replied.length, title: plural(replied.length, 'Demo lead wrote back', 'Demo leads wrote back'), copy: names(replied.map(demoName)), to: '/admin/demo-requests' });
-    if (fresh.length) rows.push({ count: fresh.length, title: plural(fresh.length, 'New demo request', 'New demo requests'), copy: `${names(fresh.map(demoName))}. Not answered yet.`, to: '/admin/demo-requests' });
-    if (open.length) rows.push({ count: open.length, title: plural(open.length, 'Demo request still open', 'Demo requests still open'), copy: `${names(open.map(demoName))}. Reply or set a follow-up.`, to: '/admin/demo-requests' });
+    if (replied.length) rows.push({ count: replied.length, title: plural(replied.length, 'Demo lead wrote back', 'Demo leads wrote back'), copy: `${names(replied.map(demoName))}. Tap to read it.`, to: linkTo('/admin/demo-requests', replied) });
+    if (fresh.length) rows.push({ count: fresh.length, title: plural(fresh.length, 'New demo request', 'New demo requests'), copy: `${names(fresh.map(demoName))}. Not answered yet.`, to: linkTo('/admin/demo-requests', fresh) });
+    if (open.length) rows.push({ count: open.length, title: plural(open.length, 'Demo request still open', 'Demo requests still open'), copy: `${names(open.map(demoName))}. Reply or set a follow-up.`, to: linkTo('/admin/demo-requests', open) });
   }
   if (Array.isArray(shops)) {
-    const replied = shops.filter(item => item.reply_unseen);
+    const replied = shops.filter(item => item.reply_unseen && item.replied_at);
+    const automatic = shops.filter(item => item.reply_unseen && !item.replied_at);
     const ready = shops.filter(item => item.status === 'draft');
-    if (replied.length) rows.push({ count: replied.length, title: plural(replied.length, 'Shop wrote back', 'Shops wrote back'), copy: names(replied.map(item => item.name)), to: '/admin/shop-emails' });
+    if (replied.length) rows.push({ count: replied.length, title: plural(replied.length, 'Shop wrote back', 'Shops wrote back'), copy: `${names(replied.map(item => item.name))}. Tap to read it.`, to: linkTo('/admin/shop-emails', replied) });
+    if (automatic.length) rows.push({ count: automatic.length, title: plural(automatic.length, 'Automatic reply', 'Automatic replies'), copy: `${names(automatic.map(item => item.name))}. Not from a person.`, to: linkTo('/admin/shop-emails', automatic) });
     if (ready.length) rows.push({ count: ready.length, title: plural(ready.length, 'Email ready to check', 'Emails ready to check'), copy: 'To shops that could use your app', to: '/admin/shop-emails' });
   }
   if (google && google.canConnect && !google.googleConnected) rows.push({ count: '!', warn: true, title: 'Analytics is off', copy: 'Sign in to Google once to turn it on', to: '/admin/jci-analytics' });

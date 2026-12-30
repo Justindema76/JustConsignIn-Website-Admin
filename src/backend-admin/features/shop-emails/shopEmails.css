@@ -27,3 +27,4 @@
 .shop-reply-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
 .shop-email-address{margin-top:16px}
 .demo-request-detail-head .shop-email-status{justify-self:start;align-self:flex-start}
+.shop-new-mail{display:block;width:100%;font:inherit;font-weight:600;text-align:left;cursor:pointer}
