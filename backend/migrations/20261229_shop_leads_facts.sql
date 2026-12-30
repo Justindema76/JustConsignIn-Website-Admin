@@ -44,3 +44,6 @@ from (values
   ('s12','burlington','new_site','Mixed consignment','Their website won''t open.','289-337-9337','3300 Fairview St, Unit 6B, L7N 3N7',null,'https://treasuresandtrends.ca/contact-us')
 ) as f(key,area,offer,sells,why,phone,address,facebook_url,contact_url)
 where l.legacy_key=f.key;
+
+-- The owner can change these two from the page.
+grant update (offer, follow_up_on) on public.shop_leads to authenticated;
