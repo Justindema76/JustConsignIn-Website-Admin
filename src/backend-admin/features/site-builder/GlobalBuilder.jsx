@@ -39,7 +39,13 @@ export default function GlobalBuilder() {
     ])
       .then(([result,social]) => {
         if (!active) return;
-        const loaded = result.value || fallback;
+        let loaded = result.value || fallback;
+        // JustConsignIn: an old saved header/footer (from before the two-row header) isn't what the site shows,
+        // so open the editor with what is live instead.
+        if (siteKey === 'justconsignin') {
+          const savedLayout = loaded?.content?.[0]?.props?.layout;
+          if (savedLayout !== (type === 'header' ? 'jci-two-row' : 'jci-v2') && (type === 'header' || type === 'footer')) loaded = fallback;
+        }
         if (type === 'header' && siteKey === 'sunwings' && loaded?.content?.[0]?.props) {
           const defaults = fallback?.content?.[0]?.props || {};
           loaded.content[0] = { ...loaded.content[0], props: { ...defaults, ...loaded.content[0].props } };
@@ -60,6 +66,10 @@ export default function GlobalBuilder() {
   const publish = async value => {
     setError(''); setMessage('');
     try {
+      if (siteKey === 'justconsignin' && (type === 'header' || type === 'footer') && value?.content?.[0]) {
+        // The website only uses a saved JustConsignIn header/footer that carries its layout name.
+        value = { ...value, content: [{ ...value.content[0], props: { ...value.content[0].props, layout: type === 'header' ? 'jci-two-row' : 'jci-v2' } }, ...value.content.slice(1)] };
+      }
       const result = await saveAdminGlobalSection(accessToken,type,value);
       setData(value);
       setSavedAt(result.updatedAt || new Date().toISOString());

@@ -23,6 +23,59 @@ export const headerDefaults = {
   background: 'white',
 };
 
+// JustConsignIn's live header (two rows) and footer. The website only uses a saved header with
+// layout 'jci-two-row' and a saved footer with layout 'jci-v2', so these must stay in step with it.
+export const jciHeaderDefaults = {
+  layout: 'jci-two-row',
+  logo: 'https://www.justconsignin.com/images/brand/JustConsignIn-Header-Logo-1000.png', brand: 'JustConsignIn',
+  offerOn: 'true', offerLabel: 'Launch offer:', offerText: 'the first 10 stores get',
+  offerHighlight: '6 months of Marketplace free', offerButton: 'Claim your spot',
+  demoButtonText: 'See the demo store', demoButtonUrl: 'https://justinnovate-test.myshopify.com/',
+  buttonText: 'Get the app', buttonUrl: 'https://apps.shopify.com/justconsignin',
+  menuLabel: 'All pages',
+  nav1Label: 'In-store consignment', nav1Url: '/in-store-consignment',
+  nav2Label: 'Online sellers', nav2Url: '/online-sellers',
+  nav3Label: 'Features', nav3Url: '/features',
+  nav4Label: 'Pricing', nav4Url: '/pricing',
+  nav5Label: 'Videos', nav5Url: '/videos',
+  nav6Label: 'FAQ', nav6Url: '/faq',
+  nav7Label: 'Blog', nav7Url: '/blog',
+  nav8Label: '', nav8Url: '',
+  accent1Label: 'Partner Program', accent1Url: '/partner-program',
+  accent2Label: 'Store redesign', accent2Url: '/store-redesign',
+  extra1Label: 'Contact', extra1Url: '/contact',
+  extra2Label: 'Demo store', extra2Url: 'https://justinnovate-test.myshopify.com/',
+  extra3Label: '', extra3Url: '',
+  background: 'white',
+};
+
+export const jciFooterDefaults = {
+  layout: 'jci-v2',
+  logo: 'https://www.justconsignin.com/images/brand/JustConsignIn-Icon-3D.png',
+  brand: 'JustConsignIn',
+  tagline: 'Consignment management built for Shopify stores.',
+  column1Title: 'Explore',
+  link1Label: 'In-store consignment', link1Url: '/in-store-consignment',
+  link2Label: 'Online sellers', link2Url: '/online-sellers',
+  link3Label: 'Features', link3Url: '/features',
+  link4Label: 'Pricing', link4Url: '/pricing',
+  link5Label: 'Store redesign', link5Url: '/store-redesign',
+  link6Label: 'Partner Program', link6Url: '/partner-program',
+  column2Title: 'Resources',
+  link7Label: 'FAQ', link7Url: '/faq',
+  link8Label: 'Blog', link8Url: '/blog',
+  link9Label: 'Shopify Tips', link9Url: 'https://www.justindematteis.com/shopify-studio/tips',
+  link10Label: 'Videos', link10Url: '/videos',
+  link11Label: 'Contact', link11Url: '/contact',
+  link12Label: 'Demo store', link12Url: 'https://justinnovate-test.myshopify.com/',
+  socialTitle: 'Follow JustConsignIn',
+  socialText: 'Product updates, demos, and consignment tips.',
+  copyright: 'JustConsignIn. All rights reserved.',
+  privacyLabel: 'Privacy', privacyUrl: '/privacy',
+  termsLabel: 'Terms', termsUrl: '/terms',
+  background: 'dark',
+};
+
 export const justinHeaderDefaults = {
   logo: '',
   brand: 'Justin DeMatteis',
@@ -215,8 +268,9 @@ const cssColorField = label => ({
 export function globalConfigFor(type, siteKey = 'justconsignin', socialLinks = {}) {
   const isJustin = siteKey === 'justindematteis';
   const isSunwings = siteKey === 'sunwings';
-  const activeHeaderDefaults = isJustin ? justinHeaderDefaults : isSunwings ? sunwingsHeaderDefaults : headerDefaults;
-  const activeFooterDefaults = isJustin ? justinFooterDefaults : isSunwings ? sunwingsFooterDefaults : footerDefaults;
+  const isJci = !isJustin && !isSunwings;
+  const activeHeaderDefaults = isJustin ? justinHeaderDefaults : isSunwings ? sunwingsHeaderDefaults : jciHeaderDefaults;
+  const activeFooterDefaults = isJustin ? justinFooterDefaults : isSunwings ? sunwingsFooterDefaults : jciFooterDefaults;
   const socialOrder = ['linkedin','github','instagram','facebook','youtube','tiktok'];
   const activeSocial = socialOrder
     .map(key => SOCIAL_NETWORKS.find(network => network.key === key))
@@ -287,6 +341,62 @@ export function globalConfigFor(type, siteKey = 'justconsignin', socialLinks = {
                 </div>
                 <button type="button" style={{height:'48px',border:0,borderRadius:'10px',background:'var(--drawer-primary)',color:'#fff',fontWeight:900}}>{p.submitLabel}</button>
               </div>
+            </div>;
+          },
+        },
+      },
+    };
+  }
+
+  if (type === 'header' && isJci) {
+    const text = label => ({ type: 'text', label });
+    const pair = (prefix, n, name) => ({ [`${prefix}${n}Label`]: text(`${name} ${n}: words`), [`${prefix}${n}Url`]: text(`${name} ${n}: link`) });
+    return {
+      categories: { global: { title: 'Global Header', components: ['HeaderBlock'] } },
+      components: {
+        HeaderBlock: {
+          label: 'Website Header',
+          fields: {
+            offerOn: { type: 'select', label: 'Offer bar at the very top', options: [{label:'Show',value:'true'},{label:'Hide',value:'false'}] },
+            offerLabel: text('Offer bar: bold start'),
+            offerText: text('Offer bar: words'),
+            offerHighlight: text('Offer bar: pink words'),
+            offerButton: text('Offer bar: button (opens the demo form)'),
+            logo: { ...imageField, label: 'Logo' },
+            demoButtonText: text('Top row: white button words'),
+            demoButtonUrl: text('Top row: white button link'),
+            buttonText: text('Top row: purple button words'),
+            buttonUrl: text('Top row: purple button link'),
+            menuLabel: text('Second row: menu button words'),
+            ...[1,2,3,4,5,6,7,8].reduce((all, n) => ({ ...all, ...pair('nav', n, 'Second row link') }), {}),
+            ...pair('accent', 1, 'Right-side link'),
+            ...pair('accent', 2, 'Right-side link (pink)'),
+            ...[1,2,3].reduce((all, n) => ({ ...all, ...pair('extra', n, 'Only in the menu') }), {}),
+          },
+          defaultProps: jciHeaderDefaults,
+          render: raw => {
+            const p = { ...jciHeaderDefaults, ...raw, layout: 'jci-two-row' };
+            const pick = (prefix, count) => Array.from({ length: count }, (_, i) => [p[`${prefix}${i + 1}Label`], p[`${prefix}${i + 1}Url`]]).filter(([label, url]) => label && url);
+            const row = pick('nav', 8); const accents = pick('accent', 2); const all = [...row, ...accents, ...pick('extra', 3)];
+            const linkStyle = { color: '#14162b', fontWeight: 700, fontSize: 14, textDecoration: 'none', whiteSpace: 'nowrap' };
+            return <div style={{ fontFamily: 'Inter, system-ui, sans-serif', background: '#fff' }}>
+              {String(p.offerOn) !== 'false' && <div style={{ background: '#14162b', color: '#fff', fontSize: 13, padding: '9px 16px', display: 'flex', gap: 12, justifyContent: 'center', alignItems: 'center' }}>
+                <span>{p.offerLabel && <b>{p.offerLabel} </b>}{p.offerText} {p.offerHighlight && <b style={{ color: '#ff8bd0' }}>{p.offerHighlight}</b>}.</span>
+                {p.offerButton && <span style={{ background: 'linear-gradient(90deg,#5b2fd6,#e8399a)', borderRadius: 999, padding: '5px 12px', fontWeight: 700 }}>{p.offerButton}</span>}
+              </div>}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 24px', borderBottom: '1px solid #f0edf7' }}>
+                {p.logo ? <img src={p.logo} alt="" style={{ height: 34 }}/> : <strong>{p.brand}</strong>}
+                <span style={{ marginLeft: 'auto' }}/>
+                {p.demoButtonText && <span style={{ border: '1.5px solid #14162b', borderRadius: 8, padding: '9px 14px', fontWeight: 700, fontSize: 14 }}>{p.demoButtonText}</span>}
+                {p.buttonText && <span style={{ background: 'linear-gradient(90deg,#5b2fd6,#e8399a)', color: '#fff', borderRadius: 8, padding: '10px 14px', fontWeight: 700, fontSize: 14 }}>{p.buttonText}</span>}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 20, padding: '12px 24px', borderBottom: '1px solid #ece8f5', flexWrap: 'wrap' }}>
+                <span style={linkStyle} title={all.map(([label]) => label).join(', ')}><Menu size={16} style={{ verticalAlign: '-3px' }}/> {p.menuLabel || 'All pages'}</span>
+                {row.map(([label, url], i) => <a key={i} href={url} onClick={previewClick} style={linkStyle}>{label}</a>)}
+                <span style={{ marginLeft: 'auto' }}/>
+                {accents.map(([label, url], i) => <a key={i} href={url} onClick={previewClick} style={{ ...linkStyle, color: i === accents.length - 1 ? '#e8399a' : '#14162b' }}>{label}</a>)}
+              </div>
+              <p style={{ margin: 0, padding: '12px 24px', fontSize: 13, color: '#5d6470' }}>The “{p.menuLabel || 'All pages'}” menu lists: {all.map(([label]) => label).join(' · ')}</p>
             </div>;
           },
         },
@@ -397,7 +507,7 @@ export function globalConfigFor(type, siteKey = 'justconsignin', socialLinks = {
     };
   }
 
-  return {
+  const footer = {
     categories: { global: { title: 'Global Footer', components: ['FooterBlock'] } },
     components: {
       FooterBlock: {
@@ -423,6 +533,12 @@ export function globalConfigFor(type, siteKey = 'justconsignin', socialLinks = {
           link6Label: { type: 'text', label: 'Link 6 label' }, link6Url: { type: 'text', label: 'Link 6 URL' },
           link7Label: { type: 'text', label: 'Link 7 label' }, link7Url: { type: 'text', label: 'Link 7 URL' },
           link8Label: { type: 'text', label: 'Link 8 label' }, link8Url: { type: 'text', label: 'Link 8 URL' },
+          ...(isJci ? {
+            link9Label: { type: 'text', label: 'Link 9 label' }, link9Url: { type: 'text', label: 'Link 9 URL' },
+            link10Label: { type: 'text', label: 'Link 10 label' }, link10Url: { type: 'text', label: 'Link 10 URL' },
+            link11Label: { type: 'text', label: 'Link 11 label' }, link11Url: { type: 'text', label: 'Link 11 URL' },
+            link12Label: { type: 'text', label: 'Link 12 label' }, link12Url: { type: 'text', label: 'Link 12 URL' },
+          } : {}),
           socialTitle: { type: 'text', label: 'Social heading' },
           socialText: { type: 'text', label: 'Social text' },
           copyright: { type: 'text', label: 'Copyright text' },
@@ -440,8 +556,8 @@ export function globalConfigFor(type, siteKey = 'justconsignin', socialLinks = {
         defaultProps: activeFooterDefaults,
         render: raw => {
           const p = { ...activeFooterDefaults, ...raw };
-          const col1 = [1,2,3,4].map(i => [p[`link${i}Label`], p[`link${i}Url`]]).filter(([label]) => label);
-          const col2 = [5,6,7,8].map(i => [p[`link${i}Label`], p[`link${i}Url`]]).filter(([label]) => label);
+          const col1 = (isJci ? [1,2,3,4,5,6] : [1,2,3,4]).map(i => [p[`link${i}Label`], p[`link${i}Url`]]).filter(([label]) => label);
+          const col2 = (isJci ? [7,8,9,10,11,12] : [5,6,7,8]).map(i => [p[`link${i}Label`], p[`link${i}Url`]]).filter(([label]) => label);
 
           if (isSunwings) {
             const col1Links = col1.length ? col1 : [['Residential Moving','/services/residential-moving'],['Furniture Delivery','/services/furniture-delivery'],['Commercial Transport','/services/commercial-transport'],['All Services','/services']];
@@ -511,6 +627,13 @@ export function globalConfigFor(type, siteKey = 'justconsignin', socialLinks = {
       },
     },
   };
+  if (isJci) {
+    // JustConsignIn's footer has two columns of six links: show each column title above its own links.
+    const fields = footer.components.FooterBlock.fields;
+    const order = ['logo', 'brand', 'tagline', 'column1Title', ...[1,2,3,4,5,6].flatMap(n => [`link${n}Label`, `link${n}Url`]), 'column2Title', ...[7,8,9,10,11,12].flatMap(n => [`link${n}Label`, `link${n}Url`])];
+    footer.components.FooterBlock.fields = { ...Object.fromEntries(order.filter(key => fields[key]).map(key => [key, fields[key]])), ...fields };
+  }
+  return footer;
 }
 
 export function defaultGlobalData(type, siteKey = 'justconsignin') {
@@ -523,8 +646,8 @@ export function defaultGlobalData(type, siteKey = 'justconsignin') {
     };
   }
   const defaults = type === 'header'
-    ? (isJustin ? justinHeaderDefaults : isSunwings ? sunwingsHeaderDefaults : headerDefaults)
-    : (isJustin ? justinFooterDefaults : isSunwings ? sunwingsFooterDefaults : footerDefaults);
+    ? (isJustin ? justinHeaderDefaults : isSunwings ? sunwingsHeaderDefaults : jciHeaderDefaults)
+    : (isJustin ? justinFooterDefaults : isSunwings ? sunwingsFooterDefaults : jciFooterDefaults);
   return {
     content: [{ type: type === 'header' ? 'HeaderBlock' : 'FooterBlock', props: { id: `global-${type}`, ...defaults } }],
     root: { props: {} },

@@ -10,11 +10,14 @@ export const STEPS = [
 export const OTHER = [
   { key: 'all', label: 'Everyone', copy: 'Everyone who asked, newest first.' },
   { key: 'due', label: 'Follow up today', copy: 'You picked today or earlier to get back to them.' },
+  { key: 'reviews', label: 'Store reviews', copy: 'Shops that sent their website from the Store redesign page for a free review.' },
   { key: 'archived', label: 'Archived', copy: 'Put away. You can bring them back.' },
 ];
 export const statusOf = request => request.status || 'new';
 export const statusLabel = request => [...STEPS, ...OTHER].find(step => step.key === statusOf(request))?.label || statusOf(request);
-export const isIn = (request, key) => (key === 'all' ? statusOf(request) !== 'archived' : key === 'due' ? isFollowUpDue(request) : statusOf(request) === key);
+// Store review requests come from the Store redesign page on justconsignin.com (interest 'Store redesign').
+export const isStoreReview = request => request.interest === 'Store redesign';
+export const isIn = (request, key) => (key === 'all' ? statusOf(request) !== 'archived' : key === 'due' ? isFollowUpDue(request) : key === 'reviews' ? isStoreReview(request) && statusOf(request) !== 'archived' : statusOf(request) === key);
 export const personOf = request => [request.first_name, request.last_name].filter(Boolean).join(' ');
 
 // 4035550100 reads as 403-555-0100. Anything else is shown as typed.

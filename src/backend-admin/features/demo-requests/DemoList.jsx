@@ -1,12 +1,12 @@
 import { Phone, Search } from 'lucide-react';
 import { isFollowUpDue } from './conversation';
-import { OTHER, STEPS, dayOf, isIn, personOf, phoneOf, statusLabel, timeOf } from './demoSteps';
+import { OTHER, STEPS, dayOf, isIn, isStoreReview, personOf, phoneOf, statusLabel, timeOf } from './demoSteps';
 
 function Card({ request, onOpen }) {
   const facts = [['Shopify', request.shopify_status], ['Wants to see', request.interest], ['Email', request.email]];
   return <article className="shop-card">
     <div className="shop-card-top"><h4>{request.business_name || personOf(request)}</h4><span className="shop-offer demo-step">{statusLabel(request)}</span></div>
-    <p className="shop-card-where">{personOf(request)}, asked {dayOf(request.created_at)}</p>
+    <p className="shop-card-where">{isStoreReview(request) ? `Store review, asked ${dayOf(request.created_at)}` : `${personOf(request)}, asked ${dayOf(request.created_at)}`}</p>
     {request.message && <p className="shop-card-why demo-card-message">{request.message}</p>}
     <dl>{facts.map(([label, value]) => value && <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     {request.phone && <div className="shop-links"><a href={`tel:${request.phone}`}><Phone size={14}/> {phoneOf(request.phone)}</a></div>}

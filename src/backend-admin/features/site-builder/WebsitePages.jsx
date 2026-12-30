@@ -36,6 +36,7 @@ function editTarget(page) {
 
 function editorLabel(page) {
   if (page.id === 'shopify-studio') return 'Own dashboard';
+  if (page.codePage) return 'Built into the site';
   if (page.editor === 'section') return 'Hamilton & Niagara';
   if (page.editor === 'visual') return 'Visual editor';
   if (page.editor === 'blog') return 'Blog manager';
@@ -142,10 +143,10 @@ export default function WebsitePages() {
         </div>
       </details>}
 
-      <details className="jci-page-source">
+      {page.source && <details className="jci-page-source">
         <summary><Search size={13}/> Source</summary>
         <code>{page.source}</code>
-      </details>
+      </details>}
     </article>;
   };
 
