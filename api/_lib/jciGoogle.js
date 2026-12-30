@@ -1,10 +1,11 @@
 import crypto from 'node:crypto';
-import { supabaseRest, supabaseSecret } from './supabase.js';
+import { supabaseSecret, supabaseUserRest } from './supabase.js';
 import { googleJson } from './ga4.js';
 
 // JustConsignIn's own "Connect Google" sign-in for the Analytics page.
 // The site owner signs in once with their Google login (read-only Analytics + Search Console);
 // the refresh token is stored encrypted in social_integrations (site justconsignin, provider google).
+// That table is granted to signed-in admins only (not the server key), so it is read and written with the admin's own login token.
 // Uses JustConsignIn's own Google Cloud client (JCI_GOOGLE_OAUTH_* env vars), shared with no other site.
 
 const SITE_KEY = 'justconsignin';
@@ -63,14 +64,14 @@ export function connectUrl(origin, userId) {
   return url.toString();
 }
 
-async function readRow() {
-  const response = await supabaseRest(`social_integrations?site_key=eq.${SITE_KEY}&provider=eq.${PROVIDER}&select=*&limit=1`, { method: 'GET' });
+async function readRow(userToken) {
+  const response = await supabaseUserRest(userToken, `social_integrations?site_key=eq.${SITE_KEY}&provider=eq.${PROVIDER}&select=*&limit=1`, { method: 'GET' });
   const rows = await response.json().catch(() => []);
   if (!response.ok) throw new Error(rows?.message || 'Unable to read the Google connection');
   return rows[0] || null;
 }
 
-export async function finishConnect(origin, code) {
+export async function finishConnect(origin, code, userToken) {
   const tokens = await googleJson(await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -83,7 +84,7 @@ export async function finishConnect(origin, code) {
     email = info?.email || '';
   } catch { /* the email is only a label */ }
   const now = new Date().toISOString();
-  const response = await supabaseRest('social_integrations?on_conflict=site_key,provider', {
+  const response = await supabaseUserRest(userToken, 'social_integrations?on_conflict=site_key,provider', {
     method: 'POST',
     headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
     body: JSON.stringify({
@@ -93,17 +94,17 @@ export async function finishConnect(origin, code) {
     }),
   });
   if (!response.ok) throw new Error((await response.json().catch(() => ({})))?.message || 'Unable to save the Google connection');
-  cache.value = { token: tokens.access_token, expires: Date.now() + (Number(tokens.expires_in) || 3000) * 1000 };
+  cache.value = { token: tokens.access_token, account: email || 'Google', expires: Date.now() + (Number(tokens.expires_in) || 3000) * 1000 };
   return email;
 }
 
 const cache = { value: null };
 
 // Access token from the owner's stored Google sign-in, or null when nobody has connected yet.
-export async function connectedToken() {
+export async function connectedToken(userToken) {
   if (!oauthReady()) return null;
-  if (cache.value && cache.value.expires > Date.now() + 60_000) return { token: cache.value.token };
-  const row = await readRow();
+  if (cache.value && cache.value.expires > Date.now() + 60_000) return { token: cache.value.token, account: cache.value.account };
+  const row = await readRow(userToken);
   const refresh = row?.connected ? decrypt(row) : '';
   if (!refresh) return null;
   const data = await googleJson(await fetch('https://oauth2.googleapis.com/token', {
@@ -111,6 +112,6 @@ export async function connectedToken() {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ refresh_token: refresh, client_id: clientId(), client_secret: clientSecret(), grant_type: 'refresh_token' }),
   }), 'Google sign-in (connected account)');
-  cache.value = { token: data.access_token, expires: Date.now() + (Number(data.expires_in) || 3000) * 1000 };
+  cache.value = { token: data.access_token, account: row.account_label, expires: Date.now() + (Number(data.expires_in) || 3000) * 1000 };
   return { token: data.access_token, account: row.account_label };
 }

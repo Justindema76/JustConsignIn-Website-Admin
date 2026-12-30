@@ -56,14 +56,28 @@ export default function JciAnalytics() {
   }, [accessToken, siteKey, days]);
   useEffect(() => { refresh(); }, [refresh]);
 
-  // Result of "Connect Google" (Google sends the owner back with ?google=connected or ?google=error).
+  // Result of "Connect Google". Google sends the owner back with ?google=finish&code=…&state=…, and the page
+  // finishes the connection with the owner's own login. Kept in sessionStorage so a re-render can't lose it.
   const [notice, setNotice] = useState(() => {
     const q = new URLSearchParams(window.location.search);
-    if (q.get('google') === 'connected') return { ok: true, text: 'Google is connected.' };
+    if (q.get('google') === 'finish' && q.get('code')) sessionStorage.setItem('jci-google-finish', JSON.stringify({ code: q.get('code'), state: q.get('state') }));
     if (q.get('google') === 'error') return { ok: false, text: q.get('message') || 'Google connection failed.' };
-    return null;
+    return sessionStorage.getItem('jci-google-finish') ? { ok: true, text: 'Finishing the Google connection…' } : null;
   });
-  useEffect(() => { if (notice) window.history.replaceState(null, '', window.location.pathname); }, [notice]);
+  useEffect(() => { if (window.location.search) window.history.replaceState(null, '', window.location.pathname); }, []);
+  useEffect(() => {
+    const pending = sessionStorage.getItem('jci-google-finish');
+    if (!pending || !accessToken) return;
+    sessionStorage.removeItem('jci-google-finish');
+    adminFetch(`/api/admin/jci-analytics?site=${siteKey}&connect=finish`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: pending }, accessToken)
+      .then(r => parseJsonResponse(r, 'Google connection failed.'))
+      .then(data => {
+        if (!data.connected) throw new Error(data.error || 'Google connection failed.');
+        setNotice({ ok: true, text: `Google is connected (${data.account}).` });
+        refresh();
+      })
+      .catch(error => setNotice({ ok: false, text: error.message }));
+  }, [accessToken, siteKey, refresh]);
   const [connecting, setConnecting] = useState(false);
   const connectGoogle = async () => {
     setConnecting(true);

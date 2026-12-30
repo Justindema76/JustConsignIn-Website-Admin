@@ -1,6 +1,6 @@
 import { requireSiteAccess } from '../_lib/websiteAdmin.js';
 import { batch, byRange, googleJson, isoDate, rows } from '../_lib/ga4.js';
-import { connectUrl, connectedToken, oauthReady } from '../_lib/jciGoogle.js';
+import { connectUrl, connectedToken, finishConnect, oauthReady, readState } from '../_lib/jciGoogle.js';
 
 // JustConsignIn Analytics: website visitors (Google Analytics 4) and Google Search Console numbers for the site picked in the admin (clicks, impressions,
 // ranking, top searches and top pages). Same keyless Google sign-in as the GA4 Analytics pages
@@ -136,7 +136,8 @@ async function search(token, site, days) {
 const failed = (label, error) => ({ connected: false, reason: error.message || `Unable to reach ${label}.` });
 
 export default async function handler(req, res) {
-  if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+  const finishing = req.method === 'POST' && req.query?.connect === 'finish';
+  if (req.method !== 'GET' && !finishing) return res.status(405).json({ error: 'Method not allowed' });
   const siteKey = String(req.query?.site || '').trim().toLowerCase();
   const site = SITES[siteKey];
   if (!site) return res.status(400).json({ error: 'Unknown site.' });
@@ -150,13 +151,24 @@ export default async function handler(req, res) {
     const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
     return res.status(200).json({ authUrl: connectUrl(`https://${host}`, user.id) });
   }
+  if (finishing) {
+    if (user.role !== 'owner') return res.status(403).json({ error: 'Only the site owner can connect Google.' });
+    const state = readState(req.body?.state);
+    if (!state || state.userId !== user.id) return res.status(400).json({ error: 'The Google sign-in link expired. Click Connect Google again.' });
+    try {
+      const email = await finishConnect(state.origin, String(req.body?.code || ''), user.accessToken);
+      return res.status(200).json({ connected: true, account: email });
+    } catch (error) {
+      return res.status(200).json({ error: error.message || 'Google connection failed.' });
+    }
+  }
 
   const days = [7, 28, 90, 365].includes(Number(req.query?.days)) ? Number(req.query.days) : 28;
   const { values: cfg, missing } = siteConfig(site.env);
   const propertyEnv = `${site.env}GA4_PROPERTY_ID`;
   const propertyId = String(process.env[propertyEnv] || '').trim();
   let owner = null;
-  try { owner = await connectedToken(); } catch (error) { console.error(`[${siteKey}] connected Google sign-in failed`, error); }
+  try { owner = await connectedToken(user.accessToken); } catch (error) { console.error(`[${siteKey}] connected Google sign-in failed`, error); }
   const account = owner?.account || cfg.serviceAccount;
   const base = { domain: site.domain, account, days, canConnect: oauthReady(), googleConnected: Boolean(owner) };
   if (!owner && missing.length) {
