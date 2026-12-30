@@ -6,7 +6,7 @@ import { Bars, Kpi, Split, TrafficChart } from '../../features/analytics/Sunwing
 import '../../features/analytics/analytics.css';
 
 // JustConsignIn Analytics, all on one page:
-// website visitors (Google Analytics), Google search (Search Console) and YouTube (JustConsignIn playlist only).
+// website visitors (Google Analytics), Google search (Search Console), YouTube (JustConsignIn playlist only), Facebook Page and Instagram.
 
 const PERIODS = [[7, '7 days'], [28, '28 days'], [90, '3 months'], [365, '12 months']];
 const GREEN = '#22a05a';
@@ -42,6 +42,7 @@ export default function JciAnalytics() {
   const siteKey = 'justconsignin';
   const site = { name: 'JustConsignIn', domain: 'justconsignin.com' };
   const [google, setGoogle] = useState(null);
+  const [meta, setMeta] = useState(null);
   const [days, setDays] = useState(28);
   const [loading, setLoading] = useState(true);
 
@@ -50,8 +51,9 @@ export default function JciAnalytics() {
     setLoading(true);
     const load = (url, label) => adminFetch(url, {}, accessToken).then(r => parseJsonResponse(r, `Unable to load ${label}.`)).catch(error => ({ connected: false, reason: error.message }));
     const q = `site=${encodeURIComponent(siteKey)}&days=${days}`;
-    const g = await load(`/api/admin/jci-analytics?${q}`, 'Google');
+    const [g, m] = await Promise.all([load(`/api/admin/jci-analytics?${q}`, 'Google'), load(`/api/admin/jci-meta?${q}`, 'Facebook')]);
     setGoogle(g.web || g.search ? g : { web: g, search: g });
+    setMeta(m.facebook ? m : { facebook: m, instagram: m });
     setLoading(false);
   }, [accessToken, siteKey, days]);
   useEffect(() => { refresh(); }, [refresh]);
@@ -61,7 +63,10 @@ export default function JciAnalytics() {
   const [notice, setNotice] = useState(() => {
     const q = new URLSearchParams(window.location.search);
     if (q.get('google') === 'finish' && q.get('code')) sessionStorage.setItem('jci-google-finish', JSON.stringify({ code: q.get('code'), state: q.get('state') }));
+    if (q.get('meta') === 'finish' && q.get('code')) sessionStorage.setItem('jci-meta-finish', JSON.stringify({ code: q.get('code'), state: q.get('state') }));
     if (q.get('google') === 'error') return { ok: false, text: q.get('message') || 'Google connection failed.' };
+    if (q.get('meta') === 'error') return { ok: false, text: q.get('message') || 'Facebook connection failed.' };
+    if (sessionStorage.getItem('jci-meta-finish')) return { ok: true, text: 'Finishing the Facebook connection…' };
     return sessionStorage.getItem('jci-google-finish') ? { ok: true, text: 'Finishing the Google connection…' } : null;
   });
   useEffect(() => { if (window.location.search) window.history.replaceState(null, '', window.location.pathname); }, []);
@@ -78,6 +83,28 @@ export default function JciAnalytics() {
       })
       .catch(error => setNotice({ ok: false, text: error.message }));
   }, [accessToken, siteKey, refresh]);
+  useEffect(() => {
+    const pending = sessionStorage.getItem('jci-meta-finish');
+    if (!pending || !accessToken) return;
+    sessionStorage.removeItem('jci-meta-finish');
+    adminFetch(`/api/admin/jci-meta?site=${siteKey}&connect=finish`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: pending }, accessToken)
+      .then(r => parseJsonResponse(r, 'Facebook connection failed.'))
+      .then(data => {
+        if (!data.connected) throw new Error(data.error || 'Facebook connection failed.');
+        setNotice({ ok: true, text: `Facebook is connected (${data.account}).` });
+        refresh();
+      })
+      .catch(error => setNotice({ ok: false, text: error.message }));
+  }, [accessToken, siteKey, refresh]);
+  const connectMeta = async () => {
+    try {
+      const data = await adminFetch(`/api/admin/jci-meta?site=${siteKey}&connect=1`, {}, accessToken).then(r => parseJsonResponse(r, 'Unable to start Facebook sign-in.'));
+      if (!data.authUrl) throw new Error(data.error || 'Unable to start Facebook sign-in.');
+      window.location.assign(data.authUrl);
+    } catch (error) {
+      setNotice({ ok: false, text: error.message });
+    }
+  };
   const [connecting, setConnecting] = useState(false);
   const connectGoogle = async () => {
     setConnecting(true);
@@ -99,6 +126,13 @@ export default function JciAnalytics() {
   const sNow = search.current || {};
   const sPrev = search.previous || {};
   const tube = google?.youtube || {};
+  const fb = meta?.facebook || {};
+  const ig = meta?.instagram || {};
+  const fNow = fb.current || {};
+  const fPrev = fb.previous || {};
+  const iNow = ig.current || {};
+  const iPrev = ig.previous || {};
+  const opt = v => (v == null ? '—' : number(v));
   const tNow = tube.current || {};
   const tPrev = tube.previous || {};
   const show = (part, value) => (loading || !part.connected ? '—' : value);
@@ -196,6 +230,38 @@ export default function JciAnalytics() {
       {tube.daily?.length ? <TrafficChart daily={tube.daily} barKey="none" barLabel="" lineLabel="views" lineColor={GREEN} barColor={AMBER} showPageViews={false}/> : <p className="an-empty">No views in this period yet.</p>}
     </section>
     <section className="an-card"><h2>Top videos</h2><p className="an-sub">Views in this period</p><Bars items={tube.top} label={i => i.title} value={i => i.views} empty="No views in this period yet."/></section>
+    </>}
+
+    <SectionHead title="Facebook" sub={fb.connected ? `${fb.page?.name} Page` : 'Your JustConsignIn Facebook Page'} live={loading ? undefined : Boolean(fb.connected)} link={fb.page?.url || 'https://business.facebook.com/latest/insights'} linkLabel="Facebook"/>
+    {!loading && !fb.connected && <div className="site-admin-note" style={{ margin: '0 0 12px' }}>
+      {fb.reason || 'Facebook isn’t connected yet.'}
+      {meta?.canConnect && !meta?.metaConnected && <div style={{ marginTop: 10 }}><button className="site-admin-btn" type="button" onClick={connectMeta}><LogIn size={16}/> Connect Facebook</button></div>}
+    </div>}
+    {fb.connected && <>
+    <div className="an-kpis">
+      <Kpi lead label="Views" value={opt(fNow.page_media_view)} now={fNow.page_media_view} before={fPrev.page_media_view} note="times your Page and posts were seen"/>
+      <Kpi label="Engagement" value={opt(fNow.page_post_engagements)} now={fNow.page_post_engagements} before={fPrev.page_post_engagements} note="reactions, comments, shares, clicks"/>
+      <Kpi label="New followers" value={opt(fNow.page_daily_follows_unique)} now={fNow.page_daily_follows_unique} before={fPrev.page_daily_follows_unique} note="in this period"/>
+      <Kpi label="Followers" value={number(fb.page?.followers)} note="total now"/>
+    </div>
+    <section className="an-card an-chart-card">
+      <h2>Facebook views per day</h2>
+      {fb.daily?.length ? <TrafficChart daily={fb.daily} barKey="none" barLabel="" lineLabel="views" lineColor={BLUE} barColor={AMBER} showPageViews={false}/> : <p className="an-empty">No views in this period yet.</p>}
+    </section>
+    <section className="an-card"><h2>Latest Facebook posts</h2><p className="an-sub">Reactions + comments + shares</p><Bars items={fb.posts} label={i => i.text} value={i => i.reactions + i.comments + i.shares} empty="No posts yet."/></section>
+    </>}
+
+    <SectionHead title="Instagram" sub={ig.connected ? `@${ig.account?.username}${ig.days < days ? ` · last ${ig.days} days (Instagram’s limit)` : ''}` : 'Your JustConsignIn Instagram'} live={loading ? undefined : Boolean(ig.connected)} link={ig.account?.url || 'https://www.instagram.com/'} linkLabel="Instagram"/>
+    {!loading && !ig.connected && <div className="site-admin-note" style={{ margin: '0 0 12px' }}>{ig.reason || 'Instagram isn’t connected yet.'}</div>}
+    {ig.connected && <>
+    <div className="an-kpis">
+      <Kpi lead label="Accounts reached" value={opt(iNow.reach)} now={iNow.reach} before={iPrev.reach} note="people who saw your posts"/>
+      <Kpi label="Views" value={opt(iNow.views)} now={iNow.views} before={iPrev.views} note="times your posts were seen"/>
+      <Kpi label="Interactions" value={opt(iNow.total_interactions)} now={iNow.total_interactions} before={iPrev.total_interactions} note="likes, comments, saves, shares"/>
+      <Kpi label="Profile visits" value={opt(iNow.profile_views)} now={iNow.profile_views} before={iPrev.profile_views} note="people who opened your profile"/>
+      <Kpi label="Followers" value={number(ig.account?.followers)} note={`${number(ig.account?.posts)} posts`}/>
+    </div>
+    <section className="an-card"><h2>Latest Instagram posts</h2><p className="an-sub">Likes + comments</p><Bars items={ig.posts} label={i => i.text} value={i => i.likes + i.comments} empty="No posts yet."/></section>
     </>}
     </>}
   </div>;

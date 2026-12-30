@@ -20,14 +20,14 @@ export const oauthReady = () => Boolean(clientId() && clientSecret());
 
 const key = purpose => crypto.createHash('sha256').update(`justconsignin:google:${purpose}:${supabaseSecret()}`).digest();
 
-function encrypt(value) {
+export function encrypt(value) {
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', key('token'), iv);
   const data = Buffer.concat([cipher.update(String(value), 'utf8'), cipher.final()]);
   return { secret_ciphertext: data.toString('base64'), secret_iv: iv.toString('base64'), secret_tag: cipher.getAuthTag().toString('base64') };
 }
 
-function decrypt(row) {
+export function decrypt(row) {
   if (!row?.secret_ciphertext || !row.secret_iv || !row.secret_tag) return '';
   const decipher = crypto.createDecipheriv('aes-256-gcm', key('token'), Buffer.from(row.secret_iv, 'base64'));
   decipher.setAuthTag(Buffer.from(row.secret_tag, 'base64'));
@@ -35,7 +35,7 @@ function decrypt(row) {
 }
 
 // Signed, short-lived state so the callback knows the sign-in was started by an owner from this admin.
-function signState(payload) {
+export function signState(payload) {
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const sig = crypto.createHmac('sha256', key('state')).update(body).digest('base64url');
   return `${body}.${sig}`;
